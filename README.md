@@ -4,19 +4,16 @@ Run your [Autodarts](https://autodarts.io) board on a **BIGTREETECH Pi V1.2**. F
 
 ![Download, flash, power on, Wi-Fi from your phone, sign in, play](assets/steps.svg)
 
-## Why this board?
+## Parts list
 
-| **~50 €** | **12 V input** | **40 GPIO pins** |
-|---|---|---|
-| 1 GB RAM, Wi-Fi, Ethernet, 4× USB | One 12 V supply runs the Pi **and** your 12 V LED strip | Drive LEDs directly, add buttons, fans… |
+| Part | Notes |
+|---|---|
+| **BTT Pi V1.2** | [Buy on AliExpress](https://s.click.aliexpress.com/e/_c3LlqelT) (affiliate link: it supports this project at no extra cost to you) |
+| **microSD card** | 16 GB or more |
+| **Power supply** | 12 V **or** USB-C 5 V 3 A, see below |
+| Cameras, mounting, LED strip | *to be added* |
 
-## What you need
-
-- **BTT Pi V1.2**: [official page](https://github.com/bigtreetech/BTT-Pi)
-- **microSD card**, 16 GB or more
-- **Power supply**: A **or** B (below)
-- **Wi-Fi (2.4 GHz)** or a network cable
-- Your Autodarts cameras, a phone, and a computer with an SD card reader
+You also need Wi-Fi (2.4 GHz) or a network cable, a phone, and a computer with an SD card reader.
 
 ![Power option A: one 12 V supply for the BTT Pi and LED strip. Option B: USB-C 5 V 3 A](assets/power.svg)
 
@@ -27,37 +24,53 @@ Run your [Autodarts](https://autodarts.io) board on a **BIGTREETECH Pi V1.2**. F
 - **Board image:** `autodarts-btt-pi-<date>.img.xz` from the [latest release](https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2/releases/latest) (under *Assets*)
 - **Flash tool:** [balenaEtcher](https://etcher.balena.io/)
 
+<!-- screenshot of the release page: added once the first release is published -->
+
 ## 2 · Flash the SD card
 
-**balenaEtcher** → *Flash from file* (the `.img.xz`) → *Select target* (your SD card) → **Flash**
+**balenaEtcher** → *Flash from file* (the `.img.xz`) → *Select target* (your SD card) → **Flash!**
+
+<img src="assets/screens/2-etcher.png" width="560" alt="balenaEtcher: Flash from file, Select target, Flash!">
 
 > [!TIP]
 > SD card not showing on Windows afterwards? Use **Start → Power → Restart** (not Shut down).
 
-## 3 · Power on
+## 3 · Plug in and power on
 
-SD card in, cameras in, power on. The first start takes **about 3 minutes** (the board sets itself up once).
+SD card in, cameras in, power last. The first start takes **about 3 minutes** (the board sets itself up once).
+
+<img src="assets/screens/3-plug-in.svg" width="640" alt="SD card into the slot, cameras into the USB ports, then power">
 
 *Using a network cable? Skip step 4 and open `http://autodarts.local` on a phone or PC in the same network.*
 
 ## 4 · Connect to your Wi-Fi
 
-1. On your phone, join the Wi-Fi **`Autodarts-Setup`**.
+| Join `Autodarts-Setup` | Pick your Wi-Fi | Wait half a minute |
+|:---:|:---:|:---:|
+| <img src="assets/screens/4-join-setup-wifi.svg" width="230" alt="Phone Wi-Fi list with Autodarts-Setup"> | <img src="assets/screens/4-pick-wifi.png" width="230" alt="Setup page: tap your Wi-Fi, type its password, tap Connect"> | <img src="assets/screens/4-joining.png" width="230" alt="Your board is joining your Wi-Fi"> |
+
+1. On your phone, join the Wi-Fi **`Autodarts-Setup`** (no password).
 2. A page opens by itself (like hotel Wi-Fi). If not, open `http://10.42.0.1`.
-3. Pick your home Wi-Fi, type its password, tap **Connect**.
+3. Tap your home Wi-Fi, type its password, tap **Connect**.
 
 Your phone goes back to your home Wi-Fi and the page carries on at **`http://autodarts.local`**.
 
 ## 5 · Sign in
 
-Tap **Sign in to Autodarts**: the code is filled in for you. The board then sets itself up:
-a new account gets a new board, an account that already has boards gets a choice.
+| Sign in | New or existing board |
+|:---:|:---:|
+| <img src="assets/screens/5-sign-in.png" width="230" alt="Sign in to Autodarts"> | <img src="assets/screens/5-choose-board.png" width="230" alt="Set up as a new board, or move one of your boards here"> |
 
-The board checks which cameras are plugged in and picks a resolution that gives a picture on **every** camera.
+Tap **Sign in with Autodarts**: the code is filled in for you. Come back to the page afterwards.
+A new account gets a new board by itself. If your account already has boards, choose: set up a new one, or move an existing one to this board.
 
-## 6 · Play
+The board also checks which cameras are plugged in and picks a resolution that gives a picture on **every** camera.
 
-Calibrate once from the page (**Calibrate cameras**), then play.
+## 6 · Calibrate and play
+
+<img src="assets/screens/6-ready.png" width="230" alt="Ready to play">
+
+Calibrate once on a computer at **`http://autodarts.local:3180`**, then tap **Play**.
 From now on: power on, and Autodarts starts by itself. It also updates itself after start-up and at night (you can turn this off in the settings).
 
 > [!NOTE]
@@ -67,7 +80,9 @@ From now on: power on, and Autodarts starts by itself. It also updates itself af
 
 ## Board settings
 
-Everything else is on **`http://autodarts.local/settings`**. No screen, keyboard or terminal needed.
+Everything else is on **`http://autodarts.local/settings`** (or tap *Board settings* on the setup page). No screen, keyboard or terminal needed.
+
+<img src="assets/screens/settings.png" width="720" alt="Board settings: Autodarts version, updates, cameras">
 
 | Section | What you can do |
 |---|---|

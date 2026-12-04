@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 520" width="390" height="520" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="390" height="520" rx="22" fill="#f2f2f7"/>
+  <text x="24" y="58" font-size="30" font-weight="700" fill="#111">Wi-Fi</text>
+  <rect x="16" y="80" width="358" height="56" rx="12" fill="#fff"/>
+  <text x="34" y="115" font-size="17" fill="#111">Wi-Fi</text>
+  <rect x="306" y="94" width="50" height="28" rx="14" fill="#34c759"/><circle cx="342" cy="108" r="12" fill="#fff"/>
+  <text x="24" y="172" font-size="13" fill="#6b7280" letter-spacing="0.5">NETWORKS</text>
+  <rect x="16" y="182" width="358" height="168" rx="12" fill="#fff"/>
+  <!-- highlighted row -->
+  <rect x="16" y="182" width="358" height="56" rx="12" fill="#ccfbf1"/>
+  <rect x="16" y="210" width="358" height="28" fill="#ccfbf1"/>
+  <text x="34" y="217" font-size="17" font-weight="700" fill="#111">Autodarts-Setup</text>
+  <g fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><path d="M330 212 A14 14 0 0 1 350 212"/><path d="M334 217 A8 8 0 0 1 346 217"/></g><circle cx="340" cy="222" r="2" fill="#111"/>
+  <line x1="34" y1="238" x2="374" y2="238" stroke="#e5e7eb"/>
+  <text x="34" y="273" font-size="17" fill="#111">Home-WiFi</text>
+  <path d="M302 262 h10 v9 h-10 z M304 262 v-3 a3 3 0 0 1 6 0 v3" fill="none" stroke="#9ca3af" stroke-width="1.6"/>
+  <g fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><path d="M330 268 A14 14 0 0 1 350 268"/><path d="M334 273 A8 8 0 0 1 346 273"/></g><circle cx="340" cy="278" r="2" fill="#111"/>
+  <line x1="34" y1="294" x2="374" y2="294" stroke="#e5e7eb"/>
+  <text x="34" y="329" font-size="17" fill="#111">Neighbour</text>
+  <path d="M302 318 h10 v9 h-10 z M304 318 v-3 a3 3 0 0 1 6 0 v3" fill="none" stroke="#9ca3af" stroke-width="1.6"/>
+  <g fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"><path d="M330 324 A14 14 0 0 1 350 324"/><path d="M334 329 A8 8 0 0 1 346 329"/></g><circle cx="340" cy="334" r="2" fill="#111"/>
+  <!-- hint -->
+  <rect x="16" y="380" width="358" height="112" rx="12" fill="#111827"/>
+  <text x="195" y="418" text-anchor="middle" font-size="16" font-weight="700" fill="#f9fafb">Tap “Autodarts-Setup”</text>
+  <text x="195" y="446" text-anchor="middle" font-size="14" fill="#9ca3af">No password. The setup page</text>
+  <text x="195" y="468" text-anchor="middle" font-size="14" fill="#9ca3af">opens by itself after a few seconds.</text>
+</svg>
