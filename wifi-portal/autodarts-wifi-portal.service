@@ -1,0 +1,13 @@
+[Unit]
+Description=Autodarts Wi-Fi setup portal (opens "Autodarts-Setup" when there is no network)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+ExecStart=/usr/bin/python3 -u /usr/local/lib/autodarts-wifi-portal/portal.py
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

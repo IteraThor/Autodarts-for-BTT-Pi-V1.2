@@ -1,0 +1,19 @@
+#!/bin/sh
+# Keeps Autodarts up to date. Runs a few minutes after the board starts and once every night.
+# Only restarts Autodarts when a new version was actually installed.
+AD="$HOME/.local/share/autodarts/autodarts"
+[ -x "$AD" ] || { echo "Autodarts is not installed at $AD"; exit 0; }
+
+before=$("$AD" --version 2>/dev/null)
+if ! "$AD" update; then
+  echo "Update check failed (no internet?) - trying again later"
+  exit 0
+fi
+after=$("$AD" --version 2>/dev/null)
+
+if [ "$before" != "$after" ]; then
+  echo "Autodarts updated: $before -> $after"
+  systemctl --user restart autodarts.service
+else
+  echo "Autodarts $after is up to date"
+fi

@@ -1,0 +1,13 @@
+[Unit]
+Description=Turn on SSH when a file named "ssh" (or "ssh.txt") is on the SD card's BOOT partition
+ConditionPathExists=|/boot/ssh
+ConditionPathExists=|/boot/ssh.txt
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl enable --now ssh.service
+ExecStartPost=/bin/rm -f /boot/ssh /boot/ssh.txt
+
+[Install]
+WantedBy=multi-user.target
