@@ -8,7 +8,7 @@ Run your [Autodarts](https://autodarts.io) board on a **BIGTREETECH Pi V1.2**. F
 
 | Part | Notes |
 |---|---|
-| **BTT Pi V1.2** | [Buy on AliExpress](https://s.click.aliexpress.com/e/_c3LlqelT) (affiliate link: it supports this project at no extra cost to you) |
+| **BTT Pi V1.2** | [AliExpress shop 1](https://s.click.aliexpress.com/e/_c3LlqelT) · [AliExpress shop 2](https://s.click.aliexpress.com/e/_c2JK1asZ) (affiliate links: they support this project at no extra cost to you) |
 | **microSD card** | 16 GB or more |
 | **Power supply** | 12 V **or** USB-C 5 V 3 A, see below |
 | Cameras, mounting, LED strip | *to be added* |
@@ -21,10 +21,10 @@ You also need Wi-Fi (2.4 GHz) or a network cable, a phone, and a computer with a
 
 ## 1 · Download
 
-- **Board image:** `autodarts-btt-pi-<date>.img.xz` from the [latest release](https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2/releases/latest) (under *Assets*)
+- **Board image:** open the [latest release](https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2/releases/latest) and click the `.img.xz` file under *Assets* (about 500 MB)
 - **Flash tool:** [balenaEtcher](https://etcher.balena.io/)
 
-<!-- screenshot of the release page: added once the first release is published -->
+<img src="assets/screens/1-release.png" width="640" alt="Release page, Assets: download the .img.xz file">
 
 ## 2 · Flash the SD card
 
