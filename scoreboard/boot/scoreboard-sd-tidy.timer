@@ -1,0 +1,8 @@
+[Unit]
+Description=Scoreboard: start keeping the SD card's safety log short, 25 s after the boot
+
+[Timer]
+OnBootSec=25s
+
+[Install]
+WantedBy=timers.target

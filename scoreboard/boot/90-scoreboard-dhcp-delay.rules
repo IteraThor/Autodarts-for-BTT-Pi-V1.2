@@ -1,0 +1,2 @@
+# Scoreboard fast start: see /opt/scoreboard-splash/dhcp-delay.sh
+ACTION=="add", SUBSYSTEM=="net", KERNEL=="wlan0", RUN+="/bin/sh /opt/scoreboard-splash/dhcp-delay.sh %k"

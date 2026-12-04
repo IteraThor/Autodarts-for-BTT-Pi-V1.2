@@ -1,0 +1,10 @@
+[Unit]
+Description=Board software: look for a newer version once a day
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1d
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

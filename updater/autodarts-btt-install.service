@@ -1,0 +1,8 @@
+[Unit]
+Description=Board software: install the newest version (started by the Update buttons)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/autodarts-btt/current/updater/autodarts-btt-update.py install
+TimeoutStartSec=30min

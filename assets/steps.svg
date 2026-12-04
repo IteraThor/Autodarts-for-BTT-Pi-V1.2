@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 190" width="960" height="190" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b82f6"/></marker>
+  </defs>
+  <rect width="960" height="190" rx="16" fill="#0b1428"/>
+  <g fill="none" stroke="#3b82f6" stroke-width="2.5" marker-end="url(#a)">
+    <path d="M132 80 H168"/><path d="M282 80 H318"/><path d="M432 80 H468"/><path d="M582 80 H618"/><path d="M732 80 H768"/>
+  </g>
+  <!-- 1 download -->
+  <g transform="translate(20 20)">
+    <rect width="112" height="120" rx="12" fill="#16233f" stroke="#2b3f68"/>
+    <circle cx="20" cy="20" r="12" fill="#3b82f6"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">1</text>
+    <g stroke="#e5e7eb" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M56 34 V66"/><path d="M44 54 L56 66 L68 54"/><path d="M38 76 H74"/></g>
+    <text x="56" y="105" text-anchor="middle" font-size="15" font-weight="600" fill="#f9fafb">Download</text>
+  </g>
+  <!-- 2 flash -->
+  <g transform="translate(170 20)">
+    <rect width="112" height="120" rx="12" fill="#16233f" stroke="#2b3f68"/>
+    <circle cx="20" cy="20" r="12" fill="#3b82f6"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2</text>
+    <path d="M42 32 H64 L74 42 V80 H42 Z" fill="none" stroke="#e5e7eb" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M60 46 L52 60 H60 L56 72 L66 56 H58 Z" fill="#facc15"/>
+    <text x="56" y="105" text-anchor="middle" font-size="15" font-weight="600" fill="#f9fafb">Flash SD</text>
+  </g>
+  <!-- 3 power -->
+  <g transform="translate(320 20)">
+    <rect width="112" height="120" rx="12" fill="#16233f" stroke="#2b3f68"/>
+    <circle cx="20" cy="20" r="12" fill="#3b82f6"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">3</text>
+    <g fill="none" stroke="#e5e7eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M48 30 V42 M64 30 V42"/><path d="M40 42 H72 V52 A16 16 0 0 1 40 52 Z"/><path d="M56 68 V82"/></g>
+    <text x="56" y="105" text-anchor="middle" font-size="15" font-weight="600" fill="#f9fafb">Plug in</text>
+  </g>
+  <!-- 4 phone wifi -->
+  <g transform="translate(470 20)">
+    <rect width="112" height="120" rx="12" fill="#16233f" stroke="#2b3f68"/>
+    <circle cx="20" cy="20" r="12" fill="#3b82f6"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">4</text>
+    <rect x="40" y="28" width="32" height="56" rx="6" fill="none" stroke="#e5e7eb" stroke-width="2.5"/>
+    <g fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round"><path d="M46 54 A14 14 0 0 1 66 54"/><path d="M50 60 A8 8 0 0 1 62 60"/></g>
+    <circle cx="56" cy="66" r="2.5" fill="#3b82f6"/>
+    <text x="56" y="105" text-anchor="middle" font-size="15" font-weight="600" fill="#f9fafb">Wi-Fi</text>
+  </g>
+  <!-- 5 sign in -->
+  <g transform="translate(620 20)">
+    <rect width="112" height="120" rx="12" fill="#16233f" stroke="#2b3f68"/>
+    <circle cx="20" cy="20" r="12" fill="#3b82f6"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">5</text>
+    <g fill="none" stroke="#e5e7eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="46" cy="56" r="11"/><path d="M57 56 H80 M72 56 V65 M78 56 V62"/></g>
+    <text x="56" y="105" text-anchor="middle" font-size="15" font-weight="600" fill="#f9fafb">Sign in</text>
+  </g>
+  <!-- 6 play -->
+  <g transform="translate(770 20)">
+    <rect width="170" height="120" rx="12" fill="#1e3a8a" stroke="#3b82f6"/>
+    <circle cx="20" cy="20" r="12" fill="#3b82f6"/><text x="20" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">6</text>
+    <g fill="none" stroke-width="3"><circle cx="85" cy="56" r="24" stroke="#e5e7eb"/><circle cx="85" cy="56" r="14" stroke="#f87171"/><circle cx="85" cy="56" r="4" fill="#f87171" stroke="none"/></g>
+    <text x="85" y="105" text-anchor="middle" font-size="15" font-weight="700" fill="#f9fafb">Play!</text>
+  </g>
+  <text x="480" y="172" text-anchor="middle" font-size="13" fill="#9ca3af">about 15 minutes · steps 1–2 on your computer · steps 4–6 on your phone · no typing of commands</text>
+</svg>
