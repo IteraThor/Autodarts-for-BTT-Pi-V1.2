@@ -798,7 +798,7 @@ SETTINGS_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><
   <div class="row"><span>Running for</span><b id="sUp"></b></div>
   <div class="row"><span>System</span><b id="sOs"></b></div>
   <div class="note" id="sReboot" hidden>Restart the board to finish the last update.</div>
-  <button class="act job" onclick="act('sys-update',{},'Update the system software? This takes 2–15 minutes. Keep the board switched on.')">__I_refresh__Update system</button>
+  <button class="act job" onclick="act('sys-update',{},'Update the system software? This takes 2–15 minutes. Keep the board plugged in.')">__I_refresh__Update system</button>
   <button class="act" onclick="act('reboot',{},'Restart the board now?')">__I_restart__Restart board</button>
   <button class="act red" onclick="act('shutdown',{},'Shut the board down? To start it again, unplug the power and plug it back in.')">__I_power__Shut down</button>
 </div>
@@ -925,7 +925,7 @@ function forget(b){act('wifi-forget',{name:b.dataset.n},'Forget the Wi-Fi “'+b
 ['verStable','verBeta'].forEach(id=>$(id).onchange=e=>e.target.dataset.touched=1);
 async function poll(){clearTimeout(timer);
   try{const r=await fetch('/settings/state.json',{cache:'no-store'});S=await r.json();got=Date.now()}
-  catch(e){$('conn').textContent='Board not reachable…';toast('The board is not answering – is it switched on?',true)}
+  catch(e){$('conn').textContent='Board not reachable…';toast('The board is not answering – is it plugged in?',true)}
   render();timer=setTimeout(poll,S&&S.job&&S.job.running?2000:8000)}
 setInterval(()=>{if(S)render()},1000);
 async function getLog(){const w=$('logWhat').value;const r=await fetch('/settings/log?what='+w,{cache:'no-store'});return [w,await r.text()]}

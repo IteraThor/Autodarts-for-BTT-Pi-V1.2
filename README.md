@@ -2,7 +2,7 @@
 
 Run your [Autodarts](https://autodarts.io) board on a **BIGTREETECH Pi V1.2**. Flash one file, set it up from your phone, play. No computer skills needed.
 
-![Download, flash, power on, Wi-Fi from your phone, sign in, play](assets/steps.svg)
+![Download, flash, plug in, Wi-Fi from your phone, sign in, play](assets/steps.svg)
 
 ## Parts list
 
@@ -35,11 +35,11 @@ You also need Wi-Fi (2.4 GHz) or a network cable, a phone, and a computer with a
 > [!TIP]
 > SD card not showing on Windows afterwards? Use **Start → Power → Restart** (not Shut down).
 
-## 3 · Plug in and power on
+## 3 · Plug in
 
-SD card in, cameras in, power last. The first start takes **about 3 minutes** (the board sets itself up once).
+SD card in, cameras in, power cable last. There is no power button: the board starts by itself as soon as it has power. The first start takes **about 3 minutes** (the board sets itself up once).
 
-<img src="assets/screens/3-plug-in.svg" width="640" alt="SD card into the slot, cameras into the USB ports, then power">
+<img src="assets/screens/3-plug-in.svg" width="640" alt="SD card into the slot, cameras into the USB ports, then the power cable">
 
 *Using a network cable? Skip step 4 and open `http://autodarts.local` on a phone or PC in the same network.*
 
@@ -71,7 +71,7 @@ The board also checks which cameras are plugged in and picks a resolution that g
 <img src="assets/screens/6-ready.png" width="230" alt="Ready to play">
 
 Calibrate once on a computer at **`http://autodarts.local:3180`**, then tap **Play**.
-From now on: power on, and Autodarts starts by itself. It also updates itself after start-up and at night (you can turn this off in the settings).
+From now on: plug in the power, and Autodarts starts by itself. It also updates itself after start-up and at night (you can turn this off in the settings).
 
 > [!NOTE]
 > Taking the board somewhere else? It remembers every Wi-Fi it has joined. In a new place it opens `Autodarts-Setup` again after a minute. Just repeat step 4.
@@ -99,7 +99,7 @@ Everything else is on **`http://autodarts.local/settings`** (or tap *Board setti
 
 | Problem | Fix |
 |---|---|
-| `Autodarts-Setup` doesn't show up | Wait 3 minutes after the first power on · it only opens when the board has no network for a minute |
+| `Autodarts-Setup` doesn't show up | Wait 3 minutes after plugging in the first time · it only opens when the board has no network for a minute |
 | `autodarts.local` won't open | Phone and board must be in the same Wi-Fi · try the board's address from your router (device **autodarts**) · some Android phones need the address instead of the name |
 | Wrong Wi-Fi password | The board opens `Autodarts-Setup` again after a minute. Repeat step 4 |
 | A camera shows no picture | Settings → Autodarts → Cameras → **Find working settings automatically** · try other USB ports |

@@ -423,7 +423,7 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 async function post(path,body){try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});return await r.json()}catch(e){return null}}
 function show(key,h){if(view!==key){view=key;m.innerHTML=h}}
 function render(){
-  if(!s||!s.running){return show('start','<div class="big">__I_clock__</div><h1>Starting Autodarts…</h1><div class="spin"></div><p>This takes up to a minute after switching the board on.</p>')}
+  if(!s||!s.running){return show('start','<div class="big">__I_clock__</div><h1>Starting Autodarts…</h1><div class="spin"></div><p>This takes up to a minute after plugging the board in.</p>')}
   const err=s.message?'<div class="err">'+esc(s.message)+'</div>':'';
   if(!s.signedIn){
     if(!s.login.active&&Date.now()-asked>8000){asked=Date.now();post('/signin')}
