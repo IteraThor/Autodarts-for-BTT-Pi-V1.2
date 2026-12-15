@@ -25,7 +25,12 @@ TAILSCALE_INSTALLER = "https://tailscale.com/install.sh"  # the official Tailsca
 RELEASES = "https://releases.autodarts.com/headless/downloads/downloads.{track}.json"  # every release
 PLATFORM = {"aarch64": "linux-arm64", "x86_64": "linux-amd64", "armv7l": "linux-armv7"}.get(os.uname().machine, "linux-arm64")
 HERE = os.path.dirname(os.path.abspath(__file__))
-UPDATER_DIR = os.path.join(HERE, "auto-update")
+# Autodarts' automatic-update files: next to this file (installed by wifi-portal/install.sh), or beside
+# this folder (board software release: /opt/autodarts-btt/current/auto-update)
+UPDATER_DIR = next((d for d in (os.path.join(HERE, "auto-update"), os.path.join(os.path.dirname(HERE), "auto-update"))
+                    if os.path.isdir(d)), os.path.join(HERE, "auto-update"))
+BOARD_SW = "/opt/autodarts-btt/current"                  # the board software in use (scoreboard, this page, ...)
+BOARD_SW_STATE = "/var/lib/autodarts-btt/update.json"   # written by its updater
 SETUP_CONNECTION = "autodarts-setup"     # our own setup Wi-Fi, never listed as a saved network
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 VERSION = re.compile(r"^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)$")
@@ -332,6 +337,7 @@ class Maintenance:
             if len(parts) == 3 and parts[1] == "802-11-wireless" and parts[0] != SETUP_CONNECTION:
                 saved.append({"name": parts[0].replace("\0", ":"), "active": parts[2] == "yes"})
         out["tailscale"] = self._tailscale()
+        out["boardsw"] = self._board_software()
         osname = next((l.split("=", 1)[1].strip('"') for l in read("/etc/os-release").splitlines() if l.startswith("PRETTY_NAME=")), "")
         out["system"] = {
             "os": osname,
@@ -346,6 +352,21 @@ class Maintenance:
             "ssh": run(["systemctl", "is-active", "-q", "ssh.service"])[0] == 0,
             "rebootNeeded": os.path.exists("/run/reboot-required"),
         }
+        return out
+
+    @staticmethod
+    def _board_software():
+        """The board software's version and what its updater last found (None without the updater)."""
+        if not os.path.isdir(BOARD_SW):
+            return None
+        try:
+            st = json.loads(read(BOARD_SW_STATE, "{}"))
+        except ValueError:
+            st = {}
+        keep = ("latest", "available", "needs_image", "notes", "error", "note", "checked", "phase", "progress",
+                "target", "message", "detail", "started", "finished")
+        out = {k: st.get(k) for k in keep if k in st}
+        out.update(current=read(BOARD_SW + "/VERSION").strip(), image=read("/etc/autodarts-btt/image").strip())
         return out
 
     @staticmethod
@@ -550,6 +571,19 @@ class Maintenance:
             return {"ok": True, "msg": "Restarting – back in about a minute." if a == "reboot" else
                     "Shutting down. Wait 20 seconds before unplugging."}
 
+        if a == "sw-check":   # quick: wait for the answer, so the page shows it right away
+            run(["systemctl", "start", "autodarts-btt-check.service"], timeout=90)
+            sw = self._board_software() or {}
+            return {"ok": not sw.get("error"), "msg": sw.get("error") or (
+                f"Version {sw.get('latest')} is ready." if sw.get("available") else
+                f"Version {sw.get('latest')} needs a newer SD card image." if sw.get("needs_image") else
+                sw.get("note") or "The board software is up to date.")}
+
+        if a == "sw-install":
+            ok = run(["systemctl", "start", "--no-block", "autodarts-btt-install.service"])[0] == 0
+            return {"ok": ok, "msg": "Updating – the page and the scoreboard restart once (about 20 seconds)." if ok
+                    else "Could not start the update."}
+
         if a == "job-clear":
             if not self.job.running:
                 self.job.name = ""
@@ -704,6 +738,7 @@ SETTINGS_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><
     <a href="#time">__I_clock__Time</a>
     <a href="#network">__I_wifi__Network</a>
     <a href="#system">__I_chip__System</a>
+    <a href="#software">__I_box__Board software</a>
     <a href="#remote">__I_globe__Remote access</a>
     <a href="#logs">__I_file__Logs</a>
   </nav>
@@ -788,6 +823,19 @@ SETTINGS_PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><
   <div id="nSaved"></div>
   <button class="act" onclick="act('wifi-new',{},'Connect the board to a different Wi-Fi?\n\nThe board leaves its Wi-Fi and opens the Wi-Fi “Autodarts-Setup”. Join it with your phone and choose the new network.')">__I_wifi__Connect to a different Wi-Fi</button>
 </div>
+</section>
+
+<section class="pane" id="p-software">
+<div class="card" id="swNone" hidden><div class="row"><span>This board has no board software updater.</span></div></div>
+<div class="card" id="swYes" hidden>
+  <div class="row"><span>Installed</span><b id="swVer"></b></div>
+  <div class="row"><span>SD card image</span><b id="swImg"></b></div>
+  <div class="row"><span>Status</span><b id="swState"></b></div>
+  <div class="note" id="swNote" hidden></div>
+  <button class="act" id="swCheck" onclick="act('sw-check')">__I_refresh__Check for updates</button>
+  <button class="act" id="swGo" hidden onclick="act('sw-install',{},'Install the new board software?\n\nThe scoreboard and this page restart once (about 20 seconds). If the new version does not start, the board goes back to this one by itself.')">__I_download__<span id="swGoLbl">Install update</span></button>
+</div>
+<p class="hint" style="padding:10px 4px 0">The touchscreen scoreboard, this settings page and the setup Wi-Fi. Your settings and sign-ins are kept. Autodarts itself updates separately (see Autodarts).</p>
 </section>
 
 <section class="pane" id="p-system">
@@ -912,6 +960,7 @@ function render(){
     $('tsUp').lastChild.textContent=login?'Sign in to Tailscale':'Turn on';
     $('tsOpen').hidden=!(on&&ts.ips.length);if(ts.ips.length)$('tsOpen').href='http://'+ts.ips[0]+'/settings';
     $('tsDown').hidden=!on;$('tsOut').hidden=login}
+  software(S.boardsw);
   state('sshState',sy.ssh,'On','Off');$('sshOff').hidden=sy.ssh;$('sshOnBox').hidden=!sy.ssh;
   $('sshPw').placeholder='New password for “'+S.user+'” (8+ characters)';set('sshCmd','ssh '+S.user+'@'+host);
   $('jobBox').hidden=!j;
@@ -921,18 +970,34 @@ function render(){
     const p=$('jobLog'),end=p.scrollHeight-p.scrollTop-p.clientHeight<40,h=j.lines.map(link).join('\n');
     if(p.dataset.h!==h){p.innerHTML=h;p.dataset.h=h;if(end)p.scrollTop=p.scrollHeight}}
 }
+const SW_BUSY=['downloading','installing','restarting'];
+function swBusy(s){return !!s&&SW_BUSY.includes(s.phase)&&S.now-(s.started||0)<1800}
+function swText(s){const t=S.now;
+  if(swBusy(s))return [s.phase==='downloading'?'Downloading '+s.target+' · '+(s.progress||0)+' %':s.phase==='installing'?'Installing '+s.target+'…':'Restarting…','',''];
+  if(['done','failed'].includes(s.phase)&&t-(s.finished||0)<600&&s.message)return [s.message,s.detail||'',s.phase==='done'?'ok':'bad'];
+  if(s.available)return ['Version '+s.latest+' is ready',s.notes||'','ok'];
+  if(s.needs_image)return ['Version '+s.latest+' needs a newer SD card image','Flash the newest image from GitHub to get it.','bad'];
+  if(s.error)return ['Could not check',s.error,'bad'];
+  if(s.note)return [s.note,'',''];
+  if(s.checked&&s.latest)return ['Up to date','','ok'];
+  return ['Not checked yet','','']}
+function software(s){$('swNone').hidden=!!s;$('swYes').hidden=!s;if(!s)return;
+  set('swVer',s.current||'—');set('swImg',s.image||'—');const [txt,note,cls]=swText(s),busy=swBusy(s);
+  set('swState',txt,cls);$('swNote').hidden=!note;$('swNote').textContent=note;
+  $('swCheck').disabled=busy;$('swGo').hidden=!(s.available&&!busy);$('swGoLbl').textContent='Install version '+(s.latest||'')}
 function forget(b){act('wifi-forget',{name:b.dataset.n},'Forget the Wi-Fi “'+b.dataset.n+'”?'+(b.dataset.warn?'\n\nThe board is using it right now: it goes offline and opens “Autodarts-Setup”.':''))}
 ['verStable','verBeta'].forEach(id=>$(id).onchange=e=>e.target.dataset.touched=1);
 async function poll(){clearTimeout(timer);
   try{const r=await fetch('/settings/state.json',{cache:'no-store'});S=await r.json();got=Date.now()}
-  catch(e){$('conn').textContent='Board not reachable…';toast('The board is not answering – is it plugged in?',true)}
-  render();timer=setTimeout(poll,S&&S.job&&S.job.running?2000:8000)}
+  catch(e){$('conn').textContent='Board not reachable…';
+    if(!(S&&swBusy(S.boardsw)))toast('The board is not answering – is it plugged in?',true)}  // not while it updates itself
+  render();timer=setTimeout(poll,S&&((S.job&&S.job.running)||swBusy(S.boardsw))?2000:8000)}
 setInterval(()=>{if(S)render()},1000);
 async function getLog(){const w=$('logWhat').value;const r=await fetch('/settings/log?what='+w,{cache:'no-store'});return [w,await r.text()]}
 async function showLog(){const b=$('logBox');b.hidden=false;b.textContent='…';const [,t]=await getLog();b.textContent=t;b.scrollTop=b.scrollHeight}
 async function saveLog(){const [w,t]=await getLog();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));
   a.download='autodarts-board-'+w+'-log.txt';a.click()}
-const PANES=['autodarts','leds','time','network','system','remote','logs'];
+const PANES=['autodarts','leds','time','network','system','software','remote','logs'];
 function menu(open){$('side').classList.toggle('open',open);$('scrim').classList.toggle('open',open)}
 function go(){let p=location.hash.slice(1);if(!PANES.includes(p))p='autodarts';
   document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));

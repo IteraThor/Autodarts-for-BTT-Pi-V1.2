@@ -1,0 +1,2 @@
+import scoreboard
+scoreboard.main()

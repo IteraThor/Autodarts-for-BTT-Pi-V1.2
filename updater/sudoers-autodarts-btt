@@ -1,0 +1,2 @@
+# Board software updates: the touchscreen's "Check" and "Update" buttons start these two services
+autodarts ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block autodarts-btt-check.service, /usr/bin/systemctl start --no-block autodarts-btt-install.service
