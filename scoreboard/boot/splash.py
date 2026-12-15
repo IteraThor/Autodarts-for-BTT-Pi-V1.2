@@ -17,6 +17,7 @@ IMAGE = os.path.join(HERE, "splash.bgr")
 BAR_IMAGE, BAR_INFO = os.path.join(HERE, "splash-bar.bgr"), os.path.join(HERE, "splash-bar.txt")
 STATE = "/var/lib/scoreboard-splash/last"
 RUNNING, READY = "/dev/shm/scoreboard-splash", "/dev/shm/scoreboard-ready"
+START_PICTURE = "/home/autodarts/scoreboard/start-screen.bgr"  # shown by init.sh instead of the logo (same check)
 BAR_X, BAR_Y, BAR_W, BAR_H = 312, 500, 400, 12      # without splash-bar.*: a plain bar here
 FILL = bytes((223, 85, 11))                           # blue, B G R
 GIVE_UP = 120.0                                       # seconds: never block the screen longer
@@ -96,6 +97,23 @@ def main() -> None:
                 f.write("0")
         except OSError:
             pass
+
+    try:  # the boot started the scoreboard itself (init.sh): it draws, not us
+        with open("/dev/.scoreboard-early") as f:
+            pid = int(f.read().strip())
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            if b"start.py" in f.read():
+                os.remove(RUNNING)
+                return
+    except (OSError, ValueError):
+        pass
+    try:  # init.sh showed the scoreboard's start screen picture: leave it, no logo and no bar over it
+        if not os.path.islink(START_PICTURE) and os.path.isfile(START_PICTURE) \
+                and os.path.getsize(START_PICTURE) == os.path.getsize(IMAGE):
+            os.remove(RUNNING)
+            return
+    except OSError:
+        pass
 
     with open(IMAGE, "rb") as f:
         picture = f.read()

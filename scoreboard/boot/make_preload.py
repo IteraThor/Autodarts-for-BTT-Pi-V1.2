@@ -59,6 +59,10 @@ def resident(path):
     return merged
 
 
+CUR = os.path.dirname(PROGRAM.rstrip("/"))  # /opt/autodarts-btt/current
+REAL_CUR = os.path.realpath(CUR)
+
+
 def mapped_pages(pid):
     """Pages of mapped files (programs, libraries) that this process has touched: {path: {page, ...}}"""
     found = {}
@@ -67,6 +71,8 @@ def mapped_pages(pid):
             p = line.split()
             if len(p) < 6 or not p[5].startswith("/") or not os.path.isfile(p[5]):
                 continue
+            if p[5].startswith(REAL_CUR + "/"):  # the Rust program: by the "current" path (still right after an update)
+                p[5] = CUR + p[5][len(REAL_CUR):]
             lo, hi = (int(x, 16) for x in p[0].split("-"))
             first_page = int(p[2], 16) // PAGE
             n = (hi - lo) // PAGE
@@ -153,7 +159,7 @@ def main():
     first = snapshot(pid)          # what the first picture needs
     time.sleep(5)
     later = snapshot(pid)          # plus the online connection, started right after it
-    order = ("/usr/bin/python3", "/usr/lib/aarch64-linux-gnu/ld-", "/usr/lib/aarch64-linux-gnu/libc.",
+    order = (CUR + "/scoreboard-rs/", "/usr/bin/python3", "/usr/lib/aarch64-linux-gnu/ld-", "/usr/lib/aarch64-linux-gnu/libc.",
              "/usr/lib/python3.", PROGRAM, "/usr/lib/python3/dist-packages/pygame",
              "/usr/lib/aarch64-linux-gnu/", "/usr/share/fonts/", "/usr/lib/python3/dist-packages/")
     def rank(f):

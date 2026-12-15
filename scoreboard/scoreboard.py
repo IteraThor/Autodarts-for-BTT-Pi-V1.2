@@ -37,10 +37,10 @@ def sd_notify(message: str) -> None:
 
 
 def uptime() -> float:
+    """Seconds since Linux started (no /proc needed: the boot may start the scoreboard before it is there)."""
     try:
-        with open("/proc/uptime") as f:
-            return float(f.read().split()[0])
-    except (OSError, ValueError):
+        return time.clock_gettime(time.CLOCK_BOOTTIME)
+    except (AttributeError, OSError):
         return 0.0
 
 
@@ -74,64 +74,109 @@ import pygame  # noqa: E402
 from sb.demo import DemoMatch  # noqa: E402
 from sb.model import MatchView, build_view  # noqa: E402
 from sb.net import KEEP_FINISHED, AutodartsLink, Shared  # noqa: E402
-from sb import lang, segments, system, wifi  # noqa: E402
+from sb import clock as steady, lang, segments, system, wifi  # noqa: E402
 T_LOADED = uptime()
 
 W, H = 1024, 600
 
-# Colours. Same for every look: the signal colours (checkout, bust, darts out) and the thrower's row
-# (deep navy with soft digits: brighter blue and white digits streak on the BTT panel).
+# Colours. Same for every look: the signal colours (checkout, bust, darts out). The thrower's row is a
+# deep shade of the look with soft digits, in light mode too: bright colours and white digits streak on the BTT panel.
 TAKEOUT_BG = (150, 72, 0)       # current player's card while the darts are being pulled: seen from afar
 TAKEOUT_EDGE = (255, 150, 40)
-PANEL_ACTIVE = (0, 18, 54)      # the thrower's row
-ACTIVE_SUB = (177, 201, 245)    # small text on the thrower's row
-DART_BOX = (8, 32, 84)
-ACTIVE_DIGITS = (205, 214, 232)  # softer than white: big white digits streak on this panel
-GREEN = (18, 207, 129)
+ON_DARK = (240, 244, 250)       # text on coloured and deep surfaces (buttons, the thrower's row, messages)
+INK = (16, 20, 30)              # text on light coloured surfaces
+GREEN = (18, 207, 129)          # signal colours for text on the page: darker in light mode (set_theme)
 RED = (226, 78, 103)
-AMBER = (247, 212, 88)          # checkout
+AMBER = (247, 212, 88)
+SIGNALS = {"dark": dict(GREEN=GREEN, RED=RED, AMBER=AMBER),
+           "light": dict(GREEN=(6, 140, 88), RED=(196, 38, 70), AMBER=(166, 112, 0))}
+BRIGHT_GREEN, BRIGHT_RED, CHECKOUT = GREEN, RED, AMBER  # on the always-deep match surfaces
 BUST_BG = (106, 22, 36)
 BUST_BOX = (70, 12, 24)
 BOT_BG = (52, 28, 100)
 BOT_TEXT = (153, 105, 232)
 
-# The look (SB_THEME picks one while the designs are compared)
+# The looks: three colours, each in dark and light (Settings > Look; light or dark in Settings > Energy).
+def _look(accent, grad, hero, hero_grad, edge, *, bg, glow, panel, card_edge, btn, btn_down, text_c, dim, faint,
+          kb, key, key_dark, key_pop, score, outline, active, active_sub, dart_box, digits, hero_sub, on_card):
+    return dict(BG=bg, BG_GLOW=glow, PANEL=panel, CARD_EDGE=card_edge, BTN=btn, BTN_DOWN=btn_down, TEXT=text_c,
+                DIM=dim, FAINT=faint, SELECT=accent, PRIMARY=accent, PRIMARY_ON=(255, 255, 255), PRIMARY_GRAD=grad,
+                HERO=hero, HERO_GRAD=hero_grad, KB_BG=kb, KEY=key, KEY_DARK=key_dark, KEY_POP=key_pop,
+                EDGE_ACTIVE=edge, SCORE_DIM=score, OUTLINE=outline, PANEL_ACTIVE=active, ACTIVE_SUB=active_sub,
+                DART_BOX=dart_box, ACTIVE_DIGITS=digits, HERO_SUB=hero_sub, ON_CARD_TEXT=on_card)
+
+
+# each look's deep thrower's row, the same in dark and light
+_SAPPHIRE = dict(active=(0, 18, 54), active_sub=(177, 201, 245), dart_box=(8, 32, 84), digits=(205, 214, 232),
+                 hero_sub=(190, 210, 248), on_card=(16, 54, 150))
+_JADE = dict(active=(0, 38, 34), active_sub=(160, 226, 208), dart_box=(2, 62, 55), digits=(204, 228, 220),
+             hero_sub=(178, 236, 220), on_card=(6, 92, 80))
+_AMETHYST = dict(active=(34, 8, 52), active_sub=(222, 190, 245), dart_box=(60, 18, 88), digits=(226, 214, 236),
+                 hero_sub=(232, 204, 250), on_card=(104, 30, 150))
+
 _THEMES = {
-    # "Night": continues the boot screen - deep navy, a soft blue glow, blue gradient buttons, hairline edges
-    "night": dict(BG=(4, 8, 19), BG_GLOW=(17, 38, 88), PANEL=(12, 20, 38), CARD_EDGE=(27, 40, 70),
-                  BTN=(24, 35, 61), BTN_DOWN=(46, 62, 99), TEXT=(236, 241, 250), DIM=(145, 159, 187),
-                  FAINT=(72, 86, 116), SELECT=(38, 108, 238), PRIMARY=(38, 108, 238), PRIMARY_ON=(255, 255, 255),
-                  PRIMARY_GRAD=((58, 132, 255), (30, 92, 222)), HERO=(20, 66, 178),
-                  HERO_GRAD=((26, 84, 214), (10, 32, 96)), KB_BG=(8, 14, 29), KEY=(30, 42, 70),
-                  KEY_DARK=(19, 29, 52), KEY_POP=(52, 70, 110), EDGE_ACTIVE=(70, 136, 255),
-                  SCORE_DIM=(196, 205, 222), OUTLINE=(40, 56, 90)),
-    # "Graphite": neutral near-black, flat surfaces, white main buttons, blue only for what is chosen
-    "graphite": dict(BG=(10, 11, 14), BG_GLOW=None, PANEL=(23, 25, 30), CARD_EDGE=None,
-                     BTN=(37, 40, 47), BTN_DOWN=(64, 68, 78), TEXT=(244, 245, 247), DIM=(152, 156, 166),
-                     FAINT=(80, 84, 94), SELECT=(54, 104, 245), PRIMARY=(244, 245, 247), PRIMARY_ON=(14, 15, 18),
-                     PRIMARY_GRAD=None, HERO=(23, 25, 30), HERO_GRAD=None, KB_BG=(16, 17, 21), KEY=(44, 47, 55),
-                     KEY_DARK=(30, 32, 38), KEY_POP=(70, 74, 84), EDGE_ACTIVE=(74, 130, 255),
-                     SCORE_DIM=(200, 203, 210), OUTLINE=(52, 56, 66)),
-    # "Blue": today's look made calmer - the blue New match card stays, now with depth
-    "blue": dict(BG=(2, 5, 12), BG_GLOW=None, PANEL=(22, 26, 35), CARD_EDGE=None,
-                 BTN=(38, 42, 52), BTN_DOWN=(72, 78, 92), TEXT=(247, 248, 250), DIM=(162, 168, 180),
-                 FAINT=(78, 84, 96), SELECT=(11, 85, 223), PRIMARY=(247, 248, 250), PRIMARY_ON=(18, 20, 26),
-                 PRIMARY_GRAD=None, HERO=(0, 62, 179), HERO_GRAD=((14, 96, 236), (0, 44, 140)), KB_BG=(12, 15, 22),
-                 KEY=(50, 55, 66), KEY_DARK=(32, 36, 45), KEY_POP=(76, 82, 96), EDGE_ACTIVE=(74, 137, 255),
-                 SCORE_DIM=(202, 207, 217), OUTLINE=(52, 58, 72)),
+    # Sapphire: continues the boot screen - deep navy, a soft blue glow, blue gradient buttons
+    ("sapphire", "dark"): _look(
+        (38, 108, 238), ((58, 132, 255), (30, 92, 222)), (20, 66, 178), ((26, 84, 214), (10, 32, 96)), (70, 136, 255),
+        bg=(4, 8, 19), glow=(17, 38, 88), panel=(12, 20, 38), card_edge=(27, 40, 70), btn=(24, 35, 61),
+        btn_down=(46, 62, 99), text_c=(236, 241, 250), dim=(145, 159, 187), faint=(72, 86, 116), kb=(8, 14, 29),
+        key=(30, 42, 70), key_dark=(19, 29, 52), key_pop=(52, 70, 110), score=(196, 205, 222), outline=(40, 56, 90),
+        **_SAPPHIRE),
+    ("sapphire", "light"): _look(
+        (32, 98, 226), ((52, 124, 248), (28, 86, 212)), (24, 80, 200), ((40, 104, 236), (18, 56, 160)), (32, 98, 226),
+        bg=(232, 238, 248), glow=(204, 220, 250), panel=(255, 255, 255), card_edge=(212, 222, 240),
+        btn=(224, 232, 246), btn_down=(196, 210, 234), text_c=(14, 24, 44), dim=(80, 94, 122), faint=(148, 160, 184),
+        kb=(220, 228, 242), key=(255, 255, 255), key_dark=(204, 214, 232), key_pop=(186, 202, 228),
+        score=(64, 78, 104), outline=(198, 210, 232), **_SAPPHIRE),
+    # Jade: deep green-black with teal - calm, and nothing like the blue
+    ("jade", "dark"): _look(
+        (12, 150, 132), ((30, 196, 168), (10, 128, 114)), (8, 110, 98), ((16, 152, 132), (4, 48, 44)), (44, 212, 180),
+        bg=(3, 13, 12), glow=(10, 60, 52), panel=(10, 27, 25), card_edge=(22, 54, 49), btn=(17, 43, 40),
+        btn_down=(34, 72, 66), text_c=(234, 247, 243), dim=(136, 176, 166), faint=(64, 100, 92), kb=(5, 19, 18),
+        key=(20, 50, 46), key_dark=(12, 34, 31), key_pop=(36, 80, 72), score=(190, 214, 207), outline=(30, 70, 63),
+        **_JADE),
+    ("jade", "light"): _look(
+        (10, 138, 122), ((26, 182, 158), (10, 124, 112)), (10, 128, 114), ((22, 168, 146), (6, 90, 82)), (10, 138, 122),
+        bg=(230, 244, 240), glow=(192, 234, 222), panel=(255, 255, 255), card_edge=(202, 228, 221),
+        btn=(220, 239, 234), btn_down=(190, 222, 213), text_c=(10, 36, 32), dim=(70, 106, 97), faint=(138, 170, 161),
+        kb=(214, 235, 229), key=(255, 255, 255), key_dark=(196, 222, 214), key_pop=(176, 210, 200),
+        score=(56, 90, 82), outline=(188, 218, 210), **_JADE),
+    # Amethyst: violet night with a pink-purple glow
+    ("amethyst", "dark"): _look(
+        (164, 72, 218), ((200, 102, 244), (136, 50, 194)), (116, 40, 166), ((158, 60, 210), (52, 16, 86)), (206, 122, 255),
+        bg=(12, 6, 19), glow=(56, 20, 78), panel=(26, 14, 37), card_edge=(55, 32, 73), btn=(43, 24, 59),
+        btn_down=(72, 44, 94), text_c=(246, 238, 250), dim=(176, 154, 194), faint=(96, 76, 116), kb=(17, 9, 26),
+        key=(47, 28, 65), key_dark=(31, 18, 45), key_pop=(78, 50, 104), score=(216, 200, 226), outline=(70, 44, 92),
+        **_AMETHYST),
+    ("amethyst", "light"): _look(
+        (146, 58, 200), ((180, 90, 234), (128, 46, 184)), (128, 46, 182), ((166, 78, 224), (94, 28, 148)), (146, 58, 200),
+        bg=(244, 238, 250), glow=(230, 210, 248), panel=(255, 255, 255), card_edge=(228, 214, 240),
+        btn=(238, 228, 248), btn_down=(218, 200, 236), text_c=(34, 14, 48), dim=(108, 84, 128), faint=(174, 156, 190),
+        kb=(232, 222, 244), key=(255, 255, 255), key_dark=(220, 206, 236), key_pop=(204, 184, 226),
+        score=(84, 60, 104), outline=(218, 202, 234), **_AMETHYST),
 }
-THEME_NAMES = {"night": "Night", "graphite": "Graphite", "blue": "Blue"}  # the order of Settings > Look
-THEME = "night"
-globals().update(_THEMES[THEME])  # changed with set_theme() (Settings > Look)
+THEME_NAMES = {"sapphire": "Sapphire", "jade": "Jade", "amethyst": "Amethyst"}  # the order of Settings > Look
+OLD_THEMES = {"night": "sapphire", "blue": "sapphire", "graphite": "sapphire"}  # saved by older versions
+DAY_HOURS = (7, 19)   # "By time": light from 7:00, dark from 19:00
+THEME, MODE = "sapphire", "dark"
+globals().update(_THEMES[(THEME, MODE)])  # changed with set_theme()
 
 HEADER_H = 52
 CONTROLS_SHOW = 3.0   # seconds the match controls stay up after a tap
+ASSUME_FOR = 45.0     # at start-up a board that was signed in before looks ready this long while it connects
+DIM_AFTER = 5         # minutes without a tap or a dart before the idle screen (Settings > Energy, 0 = never)
+DIM_LEVEL = 70        # brightness of the dimmed picture, out of 255 (the backlight cannot be switched)
+IDLE_CLOCK = (120, 130, 150)  # the big idle clock: easy to read across the room, not bright
+IDLE_DATE = (70, 78, 94)
 ROW_GAP = 6
 EDGE = 6               # space around the player cards: kept small so scores stay huge
 
 # Match setup: the choices play.autodarts.io offers for X01
 DEFAULT_SETUP = {"base": 501, "in": "Straight", "out": "Double", "bulloff": "Off", "bull": "25/50",
-                 "rounds": 50, "mode": "legs", "legs": 1, "sets": 1}
+                 "rounds": 50, "mode": "legs", "legs": 1, "sets": 1,
+                 # Settings > Energy: minutes until idle, what idle shows (dim | clock | black), no idle in a match
+                 "dim_after": DIM_AFTER, "idle_screen": "dim", "match_bright": True,
+                 "colors": "dark"}  # Settings > Energy: dark | light | auto (by the time of day)
 MAX_LEGS = 11
 MAX_SETS = 11
 BULLOFF_NAMES = {"Off": "No bull-off", "Normal": "Bull-off", "Official": "PDC bull-off"}
@@ -481,6 +526,36 @@ def lock_icon(surf: pygame.Surface, center, color=None) -> None:
     pygame.draw.arc(surf, color, (x - 7, y - 13, 14, 20), 0, math.pi, 3)
 
 
+def _luminance(c) -> float:
+    def ch(v: int) -> float:
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
+
+
+def readable(bg) -> tuple:
+    """TEXT, or the light or dark ink, whichever contrasts most with bg."""
+    lb = _luminance(bg)
+    def contrast(fg) -> float:
+        lf = _luminance(fg)
+        return (max(lf, lb) + 0.05) / (min(lf, lb) + 0.05)
+    if contrast(ON_DARK) >= 3.0:  # white text on every coloured surface where it reads well
+        return ON_DARK
+    return max((TEXT, ON_DARK, INK), key=contrast)
+
+
+def spinner(surf: pygame.Surface, center, r: int, now: float) -> None:
+    """A ring of dots, one bright, going round: something is on its way."""
+    n = 10
+    lead = int(now * 12) % n
+    for i in range(n):
+        a = 2 * math.pi * i / n - math.pi / 2
+        fade = ((i - lead) % n) / n  # 0 = the lead dot
+        col = _mix(SELECT, BG, min(0.85, fade))
+        pygame.draw.circle(surf, col, (int(center[0] + r * math.cos(a)), int(center[1] + r * math.sin(a))),
+                           max(3, r // 6))
+
+
 class Button:
     def __init__(self, rect: Tuple[int, int, int, int], label: str, action: Callable[[], None],
                  color=None, text_color=None, size: int = 40):
@@ -495,7 +570,10 @@ class Button:
         else:
             round_rect(surf, BTN_DOWN if pressed else self.color, self.rect, 14)
         if self.label:
-            text(surf, self.label, self.size, self.text_color, self.rect.center, "center", self.rect.w - 20,
+            fg = self.text_color
+            if fg == TEXT:  # the main text colour: light or dark, whichever reads better on this button
+                fg = readable(BTN_DOWN if pressed else self.color)
+            text(surf, self.label, self.size, fg, self.rect.center, "center", self.rect.w - 20,
                  weight="semibold")
 
 
@@ -519,11 +597,14 @@ def field_name(label: str) -> str:
     return f"{'SDT'[mult - 1]}{num}"
 
 
-def set_theme(name: str) -> None:
-    """Switch the look: its colours, and drop the pictures made in the old one (no extra memory)."""
-    global THEME, _bg
-    THEME = name if name in _THEMES else "night"
-    globals().update(_THEMES[THEME])
+def set_theme(name: str, mode: str = "") -> None:
+    """Switch the look (and light or dark): its colours, and drop the pictures made in the old one (no extra memory)."""
+    global THEME, MODE, _bg
+    name = OLD_THEMES.get(name, name)
+    THEME = name if name in THEME_NAMES else "sapphire"
+    MODE = mode if mode in ("dark", "light") else MODE
+    globals().update(_THEMES[(THEME, MODE)])
+    globals().update(SIGNALS[MODE])
     _bg = None
     for cache in (_grads, _big_cache, _corners, _gears, _icons):
         cache.clear()
@@ -539,14 +620,37 @@ class App:
         self.link: Optional[AutodartsLink] = None
         if not args.demo:
             self.link = self._new_link()  # started after the first picture: the screen comes first
+        # Feels instant: a board that was signed in before shows the account and a ready start screen at once,
+        # from what it remembers; Start match waits for the connection if it is quicker than the Wi-Fi.
+        self.assume_until = 0.0
+        self.picture_only = False  # drawing the boot picture of the start screen (see _save_start_picture)
+        self.pending_start: Optional[dict] = None
+        self.identity_saved: tuple = ()
+        if self.link and self.link.sec.get("refresh_token"):
+            ident = self._load_identity()
+            if ident.get("user"):
+                with self.shared.lock:
+                    for k in ("user", "user_id", "board_id", "board_name", "boards"):
+                        setattr(self.shared, k, ident.get(k) or getattr(self.shared, k))
+                    try:
+                        with open(self.AVATAR_FILE, "rb") as f:
+                            self.shared.avatar = f.read()
+                    except OSError:
+                        pass
+                    self.shared.bump()
+                self.identity_saved = self._identity_key()
+                self.assume_until = steady.now() + ASSUME_FOR
         self.background_started = False
-        self.started_at = time.time()
+        self.started_at = steady.now()
         self.menu_open = False
         self.buttons: List[Button] = []
         self.pressed: Optional[Button] = None
         self.dirty = True
         self.seen = (-1, -1)
         self.last_second = -1
+        self.active_at = steady.now()  # last tap or game event: the picture dims a while after it
+        self.dimmed = False
+        self.activity_seen: tuple = ()
         self.toast_until = 0.0
         self.qr_cache: Dict[str, pygame.Surface] = {}
         self.match_running = False
@@ -565,7 +669,7 @@ class App:
         self.confirm_end = False    # "End match" was tapped once
         self.setup = self._load_setup()
         lang.set_language(self.setup.get("lang", "en"))
-        set_theme(self.setup.get("theme", "night"))
+        set_theme(self.setup.get("theme", "sapphire"), self.wanted_mode())
         self.confirm = ""           # a setting tapped once that needs a second tap ("signout", "disconnect")
         self.sw_asked, self.sw_asked_what = 0.0, ""   # a Check/Update button was just tapped (and which)
         self.back_after_update()
@@ -576,8 +680,15 @@ class App:
     def back_after_update(self) -> None:
         """The scoreboard was restarted by an update started on this screen: show how it went."""
         st = system.update_state()
-        if time.time() - self.setup.get("sw_update_at", 0) < 1800 and (
-                st.get("phase") == "restarting" or time.time() - st.get("finished", 0) < 180):
+        # only once (the mark is removed), and only with a sane clock: after a power cut the date starts at
+        # 1970 and every saved time would look like "just now"
+        at = self.setup.pop("sw_update_at", None)
+        if at is None:
+            return
+        self._save_setup()
+        age = time.time() - at
+        done_ago = time.time() - st.get("finished", 0)
+        if 0 <= age < 1800 and (st.get("phase") == "restarting" or 0 <= done_ago < 180):
             self.view = "software"
 
     def start_background(self) -> None:
@@ -593,6 +704,85 @@ class App:
         wifi.start()
 
     SETUP_FILE = os.path.join(DATA, "last_game.json")
+    IDENTITY_FILE = os.path.join(DATA, "identity.json")  # account name and board from the last connection
+    AVATAR_FILE = os.path.join(DATA, "avatar.img")
+    # The start screen as a picture in the screen's own format (clock left empty): shown by the boot
+    # (boot/init.sh) the moment Linux starts, until this program takes over a few seconds later.
+    START_PICTURE = os.path.join(DATA, "start-screen.bgr")
+
+    def _save_start_picture(self, status: str, status_text: str, board_name: str, board_status: str,
+                            user: str) -> None:
+        """Keep START_PICTURE like the start screen: only redrawn when something on it changed."""
+        if not ON_PI or self.fb is None or self.pressed is not None or self.menu_open:
+            return
+        sh = self.shared
+        key = (THEME, MODE, lang.current, user, board_name, hash(sh.avatar) if sh.avatar else None,
+               json.dumps(self.setup, sort_keys=True, default=str), self.cfg.get("rotate"))
+        if key == getattr(self, "start_picture_key", None):
+            return
+        self.start_picture_key = key
+        canvas, buttons = self.canvas, self.buttons
+        try:
+            self.canvas, self.buttons, self.picture_only = pygame.Surface((W, H)), [], True
+            paint_background(self.canvas)
+            self.draw_idle(status, status_text, board_name, board_status, user)
+            img = pygame.transform.rotate(self.canvas, 180) if self.cfg.get("rotate") == 180 else self.canvas
+            data = self.fb.raw_bytes(img)
+        finally:
+            self.canvas, self.buttons, self.picture_only = canvas, buttons, False
+        try:
+            with open(self.START_PICTURE, "rb") as f:
+                if f.read() == data:
+                    return
+        except OSError:
+            pass
+        try:
+            tmp = self.START_PICTURE + ".tmp"
+            with open(tmp, "wb") as f:
+                f.write(data)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, self.START_PICTURE)
+            logging.getLogger("scoreboard").info("Start screen picture saved for the next boot")
+        except OSError as e:
+            logging.getLogger("scoreboard").info("Start screen picture not saved: %s", e)
+
+    def _load_identity(self) -> dict:
+        try:
+            with open(self.IDENTITY_FILE, encoding="utf-8") as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    def _identity_key(self) -> tuple:
+        sh = self.shared
+        return (sh.user, sh.user_id, sh.board_id, sh.board_name, tuple(b.get("id") for b in sh.boards),
+                hash(sh.avatar) if sh.avatar else None)  # same picture again: nothing is written
+
+    def _save_identity(self) -> None:
+        """Remember who is signed in, for an instant start screen next time (only when it changed)."""
+        key = self._identity_key()
+        if key == self.identity_saved or not self.shared.user:
+            return
+        self.identity_saved = key
+        sh = self.shared
+        try:
+            with open(self.IDENTITY_FILE, "w", encoding="utf-8") as f:
+                json.dump({"user": sh.user, "user_id": sh.user_id, "board_id": sh.board_id,
+                           "board_name": sh.board_name, "boards": sh.boards}, f)
+            if sh.avatar:
+                with open(self.AVATAR_FILE, "wb") as f:
+                    f.write(sh.avatar)
+        except OSError:
+            pass
+
+    def _forget_identity(self) -> None:
+        self.assume_until, self.pending_start, self.identity_saved = 0.0, None, ()
+        for path in (self.IDENTITY_FILE, self.AVATAR_FILE, self.START_PICTURE):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
 
     def _load_setup(self) -> dict:
         setup = dict(DEFAULT_SETUP, players=[{"kind": "me"}, {"kind": "guest", "name": "Guest"}], recent=[])
@@ -603,6 +793,8 @@ class App:
             pass
         if "guests" in setup:  # older format
             setup["players"] = [{"kind": "me"}] + [{"kind": "guest", "name": g} for g in setup.pop("guests")]
+        if setup.get("mode") in ("dark", "light", "auto"):  # 1.0.1 test builds kept it with legs / sets
+            setup["colors"], setup["mode"] = setup["mode"], "legs"
         return setup
 
     def _save_setup(self) -> None:
@@ -662,13 +854,39 @@ class App:
             x, y = W - 1 - x, H - 1 - y
         return x, y
 
+    def wake(self) -> None:
+        if self.dimmed:
+            self.dimmed = False
+            self.dirty = True
+
     def present(self) -> None:
+        if self.dimmed:  # the screen's backlight itself cannot be dimmed from the board: darker pictures
+            self.present_image(self.idle_picture())
+        else:
+            self.present_image(self.canvas)
+
+    def idle_picture(self) -> pygame.Surface:
+        """What the screen shows when nobody uses it (Settings > Energy)."""
+        mode = self.setup.get("idle_screen", "dim")
+        if mode == "dim":
+            img = self.canvas.copy()
+            img.fill((DIM_LEVEL, DIM_LEVEL, DIM_LEVEL), special_flags=pygame.BLEND_MULT)
+            return img
+        img = pygame.Surface((W, H))
+        img.fill((0, 0, 0))
+        if mode == "clock":
+            digits = big_number(time.strftime("%H:%M"), W - 200, 280, IDLE_CLOCK, stretch=1.0, weight="display")
+            img.blit(digits, digits.get_rect(center=(W // 2, H // 2 - 36)))
+            text(img, time.strftime("%A, %d %B"), 44, IDLE_DATE, (W // 2, H // 2 + 150), "center", W - 100)
+        return img
+
+    def present_image(self, canvas: pygame.Surface) -> None:
         if self.fb is not None:
-            img = pygame.transform.rotate(self.canvas, 180) if self.cfg.get("rotate") == 180 else self.canvas
+            img = pygame.transform.rotate(canvas, 180) if self.cfg.get("rotate") == 180 else canvas
             self.fb.show(img)
             return
-        if self.canvas is not self.screen:
-            img = self.canvas
+        if canvas is not self.screen:
+            img = canvas
             if self.cfg.get("rotate") == 180:
                 img = pygame.transform.rotate(img, 180)
             if img.get_size() != self.screen.get_size():
@@ -907,7 +1125,10 @@ class App:
             self.demo = DemoMatch(self.player_names(), base=st["base"], legs_to_win=st["legs"])
             self.toast("Game on!")
         elif self.link:
-            self.link.start_match(st)
+            if self.shared.status == "online":
+                self.link.start_match(st)
+            else:  # still connecting at start-up: starts by itself the moment the connection is there
+                self.pending_start = dict(st)
 
     def end_match(self) -> None:
         if not self.confirm_end:
@@ -956,6 +1177,7 @@ class App:
         self.menu_open = False
         self.view = "main"
         if self.link:
+            self._forget_identity()
             self.link.sign_out()
             self.toast("Signed out")
 
@@ -963,12 +1185,17 @@ class App:
     def run(self) -> None:
         self.open_display()
         clock = pygame.time.Clock()
-        started = time.time()
+        started = steady.now()
         while True:
             for ev in pygame.event.get():
                 if ev.type == pygame.QUIT or (ev.type == pygame.KEYDOWN and ev.key == pygame.K_ESCAPE):
                     return
                 if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+                    self.active_at = steady.now()
+                    if self.dimmed:  # the first tap only wakes the picture up
+                        self.wake()
+                        self.pressed = Button((0, 0, 0, 0), "", lambda: None)
+                        continue
                     p = self.to_canvas(ev.pos)
                     self.finger = p
                     # the last drawn button is on top
@@ -985,7 +1212,7 @@ class App:
                         self.player_edit = None
                     if self.in_match_view and not self.menu_open and self.fix is None:
                         # any tap on the scoreboard brings up the controls (and keeps them up)
-                        self.controls_until = time.time() + CONTROLS_SHOW
+                        self.controls_until = steady.now() + CONTROLS_SHOW
                     self.dirty = True
                 elif ev.type == pygame.MOUSEMOTION and getattr(self.pressed, "wheel", False):
                     self.finger = self.to_canvas(ev.pos)  # the number wheel follows the finger
@@ -1008,10 +1235,40 @@ class App:
                 elif ev.type in (pygame.WINDOWEXPOSED, pygame.VIDEOEXPOSE):
                     self.dirty = True
 
-            now = time.time()
+            now = steady.now()
             if self.demo and self.demo.tick(now):
                 self.dirty = True
             if self.shared.version != self.seen[0] or (self.demo and self.demo.version != self.seen[1]):
+                self.dirty = True
+                sh = self.shared
+                activity = (sh.status, sh.board_status, sh.match_id, sh.match, sh.login, sh.starting,
+                            self.demo.version if self.demo else -1)
+                if len(activity) != len(self.activity_seen) or any(
+                        a is not b for a, b in zip(activity, self.activity_seen)):
+                    self.activity_seen = activity  # a dart, a new match, sign-in ...: the picture wakes up
+                    self.active_at = now
+                    self.wake()
+            if self.link:
+                real = self.shared.status
+                if real == "online":
+                    self.assume_until = 0.0
+                    if self.pending_start is not None:
+                        st, self.pending_start = self.pending_start, None
+                        self.link.start_match(st)
+                    self._save_identity()
+                elif real == "login":
+                    self.assume_until, self.pending_start = 0.0, None  # needs a real sign-in: show it
+                elif self.pending_start is not None and now >= self.assume_until:
+                    self.pending_start = None
+                    self.toast("No connection - the match did not start", ok=False)
+                    self.dirty = True
+                if self.pending_start is not None or self.shared.starting:
+                    self.dirty = True  # the loading animation moves
+            dim_after = self.setup.get("dim_after", DIM_AFTER)
+            if (not self.dimmed and dim_after and now - self.active_at > dim_after * 60
+                    and self.pressed is None and not self.wheel_busy() and not self.power_msg
+                    and not (self.in_match_view and self.setup.get("match_bright", True))):
+                self.dimmed = True
                 self.dirty = True
             if system.status.version != self.sys_seen:
                 self.sys_seen = system.status.version
@@ -1031,14 +1288,17 @@ class App:
             if self.controls_until and now >= self.controls_until:
                 self.controls_until = 0.0
                 self.dirty = True
-            if int(now) != self.last_second:
-                self.last_second = int(now)
+            if int(time.time()) != self.last_second:  # the shown clock's second (real time)
+                self.last_second = int(time.time())
+                if self.last_second % 60 == 0 and self.wanted_mode() != MODE:
+                    set_theme(THEME, self.wanted_mode())  # "By time": day or evening has begun
+                    self.dirty = True
                 if self.last_second % 10 == 0 and (self.view in ("settings", "wifi") or (
                         self.view == "keyboard" and self.kb.get("purpose") == "wifi")):
                     system.hold_portal()  # Wi-Fi settings open: the setup portal keeps its own Wi-Fi closed
                 # once a second only for the clock and the timers; a quiet scoreboard is not redrawn
                 toast = self.shared.toast
-                if (not self.in_match_view or self.controls_until > now - 1.5 or self.view == "keyboard"
+                if (not self.in_match_view or self.controls_until > now - 1.5 or self.view == "keyboard" or self.dimmed
                         or (toast and not toast[1] and now - toast[2] < 4)):
                     self.dirty = True
 
@@ -1082,12 +1342,16 @@ class App:
                     s.match, s.match_ended_at = None, 0.0
             match = None
 
+        self.assumed = False
+        if self.link and not self.demo and status in ("starting", "connecting", "offline") and now < self.assume_until:
+            status, self.assumed = "online", True  # looks ready while it connects (see __init__)
+        starting = starting or self.pending_start is not None
         self.match_running = bool(match)
         self.in_match_view = False
         if status != "login":
             self.login_hidden = False  # next time sign-in is needed, it shows again
         if status == "login" and login and not self.demo and not self.login_hidden \
-                and self.view not in ("keyboard", "settings", "wifi", "software"):
+                and self.view not in ("keyboard", "settings", "wifi", "software", "energy"):
             self.draw_login(login, signed_out)
         elif self.view == "setup":
             self.draw_setup(user or "You", starting)
@@ -1103,14 +1367,19 @@ class App:
             self.draw_wifi()
         elif self.view == "software":
             self.draw_software()
+        elif self.view == "energy":
+            self.draw_energy()
         elif starting:
-            text(c, "Starting the match ...", 60, TEXT, (W // 2, H // 2), "center")
+            text(c, "Starting the match ...", 60, TEXT, (W // 2, H // 2 - 50), "center")
+            spinner(c, (W // 2, H // 2 + 60), 34, now)
         elif match:
             self.in_match_view = True
             self.takeout = "takeout" in (board_status or "").lower()
             self.draw_match(build_view(match), status, now)
         else:
             self.draw_idle(status, status_text, board_name, board_status, user)
+            if status == "online" and not self.assumed and not self.demo and match is None:
+                self._save_start_picture(status, status_text, board_name, board_status, user)
         if not self.in_match_view:
             self.fix = None
         if not (self.menu_open and self.match_running):
@@ -1171,11 +1440,11 @@ class App:
         r = pygame.Rect(0, 0, w, 60)
         r.center = (W // 2, BUTTONS_Y - 40)
         round_rect(c, (7, 120, 75) if ok else BUST_BG, r, 30)
-        text(c, msg, 36, TEXT, r.center, "center", w - 30)
+        text(c, msg, 36, ON_DARK, r.center, "center", w - 30)
 
     # Idle: no match on the board
     def draw_idle(self, status: str, status_text: str, board_name: str, board_status: str, user: str) -> None:
-        if status == "offline" and time.time() - self.started_at < 60 and wifi.state[0] in ("none", "unknown"):
+        if status == "offline" and steady.now() - self.started_at < 60 and wifi.state[0] in ("none", "unknown"):
             status, status_text = "connecting", "Waiting for the network"
         """Start screen: a big New match card, the time, and who / which board / connection."""
         c = self.canvas
@@ -1187,23 +1456,23 @@ class App:
             c.blit(hero_surface(hero.w, hero.h), hero)
         else:
             draw_card(c, hero, 22)
-        sub = (ACTIVE_SUB if HERO_GRAD else DIM) if online else FAINT
+        sub = HERO_SUB if online else FAINT
         x = hero.x + 36
         tag = pygame.Rect(x, hero.y + 34, 84, 40)
         round_rect(c, _mix(HERO_GRAD[0] if HERO_GRAD else HERO, (255, 255, 255), 0.16) if online else BTN, tag, 20)
-        text(c, "X01", 28, TEXT if online else DIM, tag.center, "center", weight="semibold")
-        text(c, "New match", 118, TEXT if online else FAINT, (x - 4, hero.y + 92), max_w=hero.w - 72,
+        text(c, "X01", 28, ON_DARK if online else DIM, tag.center, "center", weight="semibold")
+        text(c, "New match", 118, ON_DARK if online else FAINT, (x - 4, hero.y + 92), max_w=hero.w - 72,
              weight="bold")
         st = self.setup
         first = (f"First to {st['sets']} set{'s' if st['sets'] > 1 else ''}" if st["mode"] == "sets"
                  else f"First to {st['legs']} leg{'s' if st['legs'] > 1 else ''}")
         text(c, f"{st['base']}  ·  {st['out']} out  ·  {first}", 34, sub, (x, hero.y + 214), max_w=hero.w - 72)
-        people = ", ".join(player_label(p, user or "You") for p in st["players"]) or "No players yet"
+        people = ", ".join(lang.tr(player_label(p, user or "You")) for p in st["players"]) or "No players yet"
         text(c, people, 30, sub, (x, hero.y + 256), max_w=hero.w - 72)
         if online:
             gear_x = hero.right - 36 - 84  # same margin right as left
             # on the blue card the main button is white in every look
-            on_card, on_card_text = (PRIMARY, PRIMARY_ON) if not PRIMARY_GRAD else ((248, 250, 255), (16, 54, 150))
+            on_card, on_card_text = (248, 250, 255), ON_CARD_TEXT  # white on the coloured card in every look
             go = Button((x, hero.bottom - 176, gear_x - 16 - x, 84), "Start", self.open_setup, color=on_card,
                         text_color=on_card_text, size=46)
             gear = Button((gear_x, hero.bottom - 176, 84, 84), "", self.open_rules, color=on_card)
@@ -1222,16 +1491,19 @@ class App:
         right = pygame.Rect(648, 16, W - 648 - 16, 0)
         clock = pygame.Rect(right.x, right.y, right.w, 252)
         draw_card(c, clock, 22)
-        digits = big_number(time.strftime("%H:%M"), clock.w - 56, 112, TEXT, stretch=1.0, weight="display")
-        c.blit(digits, digits.get_rect(midtop=(clock.centerx, clock.y + 66)))
-        text(c, time.strftime("%A, %d %B"), 30, DIM, (clock.centerx, clock.bottom - 36), "center", clock.w - 30)
+        if not self.picture_only:  # the boot picture has no time: it would be wrong
+            digits = big_number(time.strftime("%H:%M"), clock.w - 56, 112, TEXT, stretch=1.0, weight="display")
+            c.blit(digits, digits.get_rect(midtop=(clock.centerx, clock.y + 66)))
+            text(c, time.strftime("%A, %d %B"), 30, DIM, (clock.centerx, clock.bottom - 36), "center", clock.w - 30)
 
         # Account and board, or what is wrong and what to do
         card = pygame.Rect(right.x, clock.bottom + 16, right.w, hero.bottom - clock.bottom - 16)
         draw_card(c, card, 22)
         cx = card.x + 24
         if online:
-            if wifi.state[0] == "none":
+            if self.assumed and not self.picture_only:  # still connecting at start-up: the only sign is a small quiet dot, no red icon
+                pygame.draw.circle(c, FAINT, (card.right - 30, card.y + 28), 6)
+            elif wifi.state[0] == "none":
                 no_signal_icon(c, (card.right - 40, card.y + 36))
             av = (card.centerx, card.y + 82)
             self.draw_avatar(av, 46, user)
@@ -1303,7 +1575,7 @@ class App:
 
     def initial_badge(self, center, r: int, name: str, color) -> None:
         pygame.draw.circle(self.canvas, color, center, r)
-        text(self.canvas, (name or "?")[:1].upper(), int(r * 1.2), TEXT, (center[0], center[1] + 2), "center")
+        text(self.canvas, (name or "?")[:1].upper(), int(r * 1.2), readable(color), (center[0], center[1] + 2), "center")
 
     def draw_setup(self, me: str, starting: bool) -> None:
         """Who plays: the line-up on the left (tap to edit), adding on the right, Start match below."""
@@ -1625,7 +1897,7 @@ class App:
             self.canvas.blit(img, img.get_rect(center=center))
         else:
             pygame.draw.circle(self.canvas, SELECT, center, r)
-            text(self.canvas, (user or "?")[:1].upper(), int(r * 1.3), TEXT, (center[0], center[1] + 3), "center")
+            text(self.canvas, (user or "?")[:1].upper(), int(r * 1.3), readable(SELECT), (center[0], center[1] + 3), "center")
 
     # --- settings ---------------------------------------------------------------------------------
     def open_settings(self) -> None:
@@ -1648,9 +1920,24 @@ class App:
                 self.confirm = key
         return run
 
+    def wanted_mode(self, now: Optional[float] = None) -> str:
+        """dark or light: the setting, or for "By time" the hour of the day."""
+        mode = self.setup.get("colors", "dark")
+        if mode == "auto":
+            hour = time.localtime(now).tm_hour
+            return "light" if DAY_HOURS[0] <= hour < DAY_HOURS[1] else "dark"
+        return mode if mode in ("dark", "light") else "dark"
+
+    def set_mode(self, mode: str) -> Callable[[], None]:
+        def run() -> None:
+            self.setup["colors"] = mode
+            self._save_setup()
+            set_theme(THEME, self.wanted_mode())
+        return run
+
     def set_look(self, name: str) -> Callable[[], None]:
         def run() -> None:
-            set_theme(name)
+            set_theme(name, self.wanted_mode())
             self.setup["theme"] = name
             self._save_setup()
         return run
@@ -1663,7 +1950,7 @@ class App:
         text(c, "Look", 30, DIM, (b.rect.x + 20, b.rect.centery), "midleft")
         for i, name in enumerate(names):  # one dot per look, the one in use ringed
             p = (b.rect.x + 104 + i * 22, b.rect.centery)
-            t = _THEMES[name]
+            t = _THEMES[(name, "dark")]
             pygame.draw.circle(c, t["PRIMARY_GRAD"][0] if t["PRIMARY_GRAD"] else t["HERO_GRAD"][0] if t["HERO_GRAD"]
                                else t["PRIMARY"], p, 7)
             if name == THEME:
@@ -1765,20 +2052,61 @@ class App:
 
         # Language and the rest
         r = cards[3]
-        x = self.settings_card(r, "Language & power" if ON_PI else "Language")
+        x = self.settings_card(r, "Language & power")
         for i, (code, label) in enumerate(lang.LANGUAGES.items()):
             on = lang.current == code
             self.add_button((x + i * (bw + 12), r.y + 60, bw, 60), label, self.set_language(code),
                             SELECT if on else BTN, TEXT if on else DIM)
         y = r.bottom - 84
+        tw = (cw - 48 - 24) // 3
+        self.add_button((x, y, tw, 64), "Energy", self.open_energy, size=30)
         if ON_PI:  # restart / switch off the Pi, each with a second tap
             for i, (key, label, action, msg) in enumerate((("reboot", "Restart", "reboot", "Restarting ..."),
                                                           ("poweroff", "Shut down", "poweroff", "Shutting down ..."))):
-                sure = self.confirm == key
-                self.add_button((x + i * (bw + 12), y, bw, 64), "Tap again" if sure else label,
-                                self.tap_twice(key, self.power(action, msg)), BUST_BG if sure else BTN)
+                sure = self.confirm == key  # Restart orange, Shut down red; brighter while it waits for the 2nd tap
+                color = (TAKEOUT_EDGE if sure else TAKEOUT_BG) if key == "reboot" else (RED if sure else BUST_BG)
+                self.add_button((x + (i + 1) * (tw + 12), y, tw, 64), "Tap again" if sure else label,
+                                self.tap_twice(key, self.power(action, msg)), color,
+                                (20, 12, 4) if sure and key == "reboot" else TEXT, size=30)
         else:  # on the PC only: close the app
-            self.add_button((x, y, cw - 48, 64), "Quit", lambda: pygame.event.post(pygame.event.Event(pygame.QUIT)))
+            self.add_button((x + tw + 12, y, cw - 48 - tw - 12, 64), "Quit",
+                            lambda: pygame.event.post(pygame.event.Event(pygame.QUIT)), size=30)
+
+    # --- energy: what the screen does when nobody uses it --------------------------------------------
+    def open_energy(self) -> None:
+        self.confirm = ""
+        self.view = "energy"
+
+    def energy_option(self, key: str, value) -> Callable[[], None]:
+        def run() -> None:
+            self.setup[key] = value
+            self._save_setup()
+        return run
+
+    def energy_row(self, y: int, label: str, key: str, options: list, w: int, act=None) -> None:
+        text(self.canvas, label, 34, DIM, (24, y + 35), "midleft", 206)
+        for i, (shown, value) in enumerate(options):
+            on = self.setup.get(key) == value
+            self.add_button((240 + i * (w + 10), y, w, 70), shown, (act or (lambda v: self.energy_option(key, v)))(value),
+                            SELECT if on else BTN, TEXT if on else DIM, size=34)
+
+    def idle_now(self) -> None:
+        self.dimmed = True  # the next tap wakes it, as always
+
+    def draw_energy(self) -> None:
+        c = self.canvas
+        self.screen_title("Energy", self.open_settings)
+        self.energy_row(92, "Light / dark", "colors", [("Dark", "dark"), ("Light", "light"), ("By time", "auto")],
+                        236, self.set_mode)
+        self.energy_row(176, "Idle after", "dim_after",
+                        [("1 min", 1), ("5 min", 5), ("15 min", 15), ("30 min", 30), ("Never", 0)], 142)
+        self.energy_row(260, "Idle screen", "idle_screen",
+                        [("Dimmed", "dim"), ("Big clock", "clock"), ("Black", "black")], 236)
+        self.energy_row(344, "In a match", "match_bright", [("Stay bright", True), ("Go idle too", False)], 361)
+        text(c, "By time: light from 7:00, dark from 19:00. Idle starts after this long without a tap or a dart;",
+             26, DIM, (24, 452), "midleft", W - 48)
+        text(c, "a tap or a dart wakes the screen, the first tap only wakes it.", 26, DIM, (24, 484), "midleft", W - 48)
+        self.add_button((24, H - 82, 420, 66), "Show idle screen now", self.idle_now, size=32)
 
     # --- board software updates --------------------------------------------------------------------
     def software_button(self) -> None:
@@ -1810,7 +2138,7 @@ class App:
 
     def software_do(self, what: str) -> Callable[[], None]:
         def run() -> None:
-            self.sw_asked, self.sw_asked_what = time.time(), what
+            self.sw_asked, self.sw_asked_what = steady.now(), what
             if what == "install":  # after the restart, the scoreboard comes back to this screen
                 self.setup["sw_update_at"] = time.time()
                 self._save_setup()
@@ -1825,7 +2153,7 @@ class App:
 
     def software_status(self, st: dict) -> Tuple[str, str, tuple, Optional[int]]:
         """(headline, second line, colour, progress in % or None) for the software screen."""
-        now = time.time()
+        now = steady.now()
         latest, phase = st.get("latest") or "", st.get("phase")
         asked = now - getattr(self, "sw_asked", 0.0) < 20
         what = getattr(self, "sw_asked_what", "")
@@ -1841,7 +2169,7 @@ class App:
             return "Starting the update ...", "", DIM, None
         if asked and what == "check" and st.get("checked", 0) < self.sw_asked:
             return "Checking for updates ...", "", DIM, None
-        if now - st.get("finished", 0) < 600 and phase in ("done", "failed") and st.get("message"):
+        if time.time() - st.get("finished", 0) < 600 and phase in ("done", "failed") and st.get("message"):
             return st["message"], st.get("detail") or "", GREEN if phase == "done" else RED, None
         if st.get("available"):
             notes = st.get("notes") or "The scoreboard restarts once (about 20 seconds)."
@@ -1886,7 +2214,7 @@ class App:
             when = time.strftime("%H:%M" if time.time() - st["checked"] < 86400 else "%d.%m. %H:%M",
                                time.localtime(st["checked"]))
             text(c, lang.tr("Last checked") + f" {when}", 26, DIM, (x, by - 34))
-        busy = self.software_working(st) or (time.time() - getattr(self, "sw_asked", 0.0) < 20)
+        busy = self.software_working(st) or (steady.now() - getattr(self, "sw_asked", 0.0) < 20)
         self.add_button((x, by, 300, 64), "Check now", (lambda: None) if busy else self.software_do("check"))
         if st.get("available") and not busy:
             sure = self.confirm == "update"
@@ -1938,7 +2266,7 @@ class App:
             return
         for i, n in enumerate(st.networks[:6]):
             r = pygame.Rect(16, 84 + i * 84, W - 32, 72)
-            b = Button(r, "", self.pick_network(n), color=PANEL_ACTIVE if n["active"] else PANEL)
+            b = Button(r, "", self.pick_network(n), color=_mix(PANEL, SELECT, 0.2) if n["active"] else PANEL)
             self.buttons.append(b)
             round_rect(c, BTN_DOWN if self.is_pressed(b) else b.color, r, 16)
             network_icon(c, (r.x + 40, r.centery - 2), ("wifi", n["signal"]), b.color)
@@ -2076,20 +2404,20 @@ class App:
 
         x = r.x + 22
         size = 80 if r.h >= 280 else 64
-        nr = text(c, p.name, size, TEXT, (x, r.y + 10), max_w=440, weight="bold")
+        nr = text(c, p.name, size, ON_DARK, (x, r.y + 10), max_w=440, weight="bold")
         info = f"Legs {p.legs}" + (f" · Sets {p.sets}" if p.sets else "")
         ir = text(c, info, 32, (255, 214, 170) if takeout else ACTIVE_SUB, (x + 2, nr.bottom + 6), max_w=430)
 
         # a coloured label: BUST, bull-off or the checkout
         label, fg, bg, size = None, None, None, 50
         if v.busted:
-            label, fg, bg, size = "BUST", TEXT, RED, 60
+            label, fg, bg, size = "BUST", ON_DARK, RED, 60
         elif takeout:
             label, fg, bg, size = "Remove darts", (60, 28, 0), TAKEOUT_EDGE, 54
         elif v.bull_off:
-            label, fg, bg = "Bull-off", AMBER, (58, 46, 8)
+            label, fg, bg = "Bull-off", CHECKOUT, (58, 46, 8)
         elif v.checkout:
-            label, fg, bg = v.checkout, AMBER, (58, 46, 8)
+            label, fg, bg = v.checkout, CHECKOUT, (58, 46, 8)
         if label:
             f = font(size)
             lw = min(440, f.size(lang.tr(label))[0] + 36)
@@ -2109,7 +2437,7 @@ class App:
                 self.buttons.append(Button(box.inflate(8, 16), "", self.open_fix(i, v.darts)))
             has = i < len(v.darts)
             label = v.darts[i] if has else "-"
-            color = (RED if label == "Miss" else TEXT) if has else FAINT
+            color = (BRIGHT_RED if label == "Miss" else ON_DARK) if has else ACTIVE_SUB
             text(c, label, 46, color, box.center, "center", bw - 10, weight="semibold")
 
     def draw_controls(self, v: MatchView, status: str) -> None:
@@ -2168,7 +2496,7 @@ class App:
         if f is None:
             return
         # a touch stops a spinning wheel where it is
-        f["grab"] = {"y": p[1], "pos": f["pos"], "trail": [(time.time(), p[1])], "moved": False,
+        f["grab"] = {"y": p[1], "pos": f["pos"], "trail": [(steady.now(), p[1])], "moved": False,
                      "stopped": f["target"] is not None}
         f["target"] = None
 
@@ -2179,7 +2507,7 @@ class App:
         g["moved"] = g["moved"] or abs(p[1] - g["y"]) > 12
         if g["moved"]:
             self.fix["pos"] = g["pos"] + (g["y"] - p[1]) / WHEEL_ROW
-        now = time.time()
+        now = steady.now()
         g["trail"] = [(t, y) for t, y in g["trail"] if now - t < 0.1] + [(now, p[1])]
 
     def wheel_release(self, p) -> None:
@@ -2188,7 +2516,7 @@ class App:
         if not g:
             return
         f["grab"] = None
-        f["t"] = time.time()
+        f["t"] = steady.now()
         if not g["moved"]:  # a tap on a number above or below the middle turns it into the middle
             rows = 0 if g["stopped"] else round((p[1] - WHEEL.centery) / WHEEL_ROW)
             f["target"], f["rate"] = round(f["pos"]) + max(-3, min(3, rows)), 14.0
@@ -2281,7 +2609,7 @@ class App:
         # the bulls and Miss along the bottom
         bw = (rw - 24) // 3
         for k, (label, color, tc) in enumerate((("25", None, None), ("Bull", None, None),
-                                                ("Miss", BUST_BOX, RED))):
+                                                ("Miss", BUST_BOX, BRIGHT_RED))):
             field((x0 + k * (bw + 12), 460, bw if k < 2 else rw - 2 * (bw + 12), 124), label, lang.tr(label), "",
                   color, tc)
 
@@ -2291,7 +2619,7 @@ class App:
     def keep_controls(self, act: Callable[[], None]) -> Callable[[], None]:
         def run() -> None:
             act()
-            self.controls_until = time.time() + CONTROLS_SHOW
+            self.controls_until = steady.now() + CONTROLS_SHOW
         return run
 
     def draw_winner(self, name: str) -> None:
@@ -2302,8 +2630,8 @@ class App:
         c.blit(shade, (0, 0))
         round_rect(c, PANEL_ACTIVE, r, 24)
         round_rect(c, EDGE_ACTIVE, r, 24, width=4)
-        text(c, "Game shot and the match", 40, GREEN, (r.centerx, r.y + 60), "center", weight="semibold")
-        text(c, name, 110, TEXT, (r.centerx, r.centery + 30), "center", r.w - 40, weight="bold")
+        text(c, "Game shot and the match", 40, BRIGHT_GREEN, (r.centerx, r.y + 60), "center", weight="semibold")
+        text(c, name, 110, ON_DARK, (r.centerx, r.centery + 30), "center", r.w - 40, weight="bold")
 
 
 def main() -> None:

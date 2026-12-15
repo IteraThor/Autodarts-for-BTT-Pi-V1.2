@@ -280,7 +280,9 @@ def install(src: str = "", force: bool = False) -> int:
         return 0
 
     say(f"Problem: {problem}")
-    if not prev_folder or not os.path.isdir(prev_folder):
+    # Nothing else to go back to: no version before, or the same version installed again (its folder is
+    # the one just installed - going back must never delete it)
+    if not prev_folder or not os.path.isdir(prev_folder) or os.path.realpath(prev_folder) == os.path.realpath(folder):
         save_state(phase="failed", message=f"Update to {ver} did not work.", detail=f"Reason: {problem}.",
                    finished=time.time())
         return 1

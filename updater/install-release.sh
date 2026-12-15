@@ -26,11 +26,15 @@ install -d -o "$U" -g "$U" -m 775 "$UH/scoreboard"
 
 # --- boot picture and fast start (every SD card image has them)
 if [ -d "$SPLASH" ]; then
-  for f in splash.py splash.bgr splash-bar.bgr splash-bar.txt show-splash.sh preload.py dhcp-delay.sh; do
+  for f in splash.py splash.bgr splash-bar.bgr splash-bar.txt show-splash.sh preload.py dhcp-delay.sh sd-tidy.py; do
     put "$B/$f" "$SPLASH/$f" 644
   done
   sh -n "$B/init.sh"
   sh -n "$B/screen.sh"
+  sh -n "$B/adopt.sh"
+  sh -n "$B/run.sh"
+  put "$B/adopt.sh" "$SPLASH/adopt" 755         # before the service that uses it
+  put "$B/run.sh" "$SPLASH/run" 755
   put "$B/init.sh" "$SPLASH/init" 755          # the kernel starts this first: checked above
   put "$B/screen.sh" "$SPLASH/screen" 755
   for l in "$SPLASH"/preload*.list; do         # lists made before the updater name the old program folder
@@ -38,10 +42,27 @@ if [ -d "$SPLASH" ]; then
       sed -i "s#$UH/scoreboard/#$CUR/scoreboard/#g" "$l"; echo "  $l: new program folder"
     fi
   done
+  # the Rust scoreboard reads only itself and the fonts at start: the lists made for the Python one
+  # (its modules, ~20 MB) would only slow the boot - replaced by a short one (make_preload.py makes exact ones)
+  if [ -x scoreboard-rs/scoreboard ] && [ -f "$SPLASH/preload.list" ] && ! grep -q scoreboard-rs "$SPLASH/preload.list"; then
+    tmp=$(mktemp)
+    for f in "$CUR/scoreboard-rs/scoreboard" "$CUR"/scoreboard/fonts/*.otf; do
+      echo "0 $(stat -L -c %s "$f") $f"
+    done > "$tmp"
+    put "$tmp" "$SPLASH/preload.list" 644
+    : > "$tmp"; put "$tmp" "$SPLASH/preload-later.list" 644
+    rm -f "$tmp"
+  fi
   for f in scoreboard.service scoreboard-splash.service scoreboard-cpu-normal.service scoreboard-cpu-normal.timer; do
     put "$B/$f" "/etc/systemd/system/$f" 644
   done
   put "$B/90-scoreboard-dhcp-delay.rules" /etc/udev/rules.d/90-scoreboard-dhcp-delay.rules 644
+  # keeps the SD card's safety log short (quick start after a power cut): switched on when first added
+  new_tidy=0; [ -e /etc/systemd/system/scoreboard-sd-tidy.timer ] || new_tidy=1
+  for f in scoreboard-sd-tidy.service scoreboard-sd-tidy.timer; do
+    put "$B/$f" "/etc/systemd/system/$f" 644
+  done
+  if [ $new_tidy = 1 ]; then systemctl daemon-reload; systemctl enable --now scoreboard-sd-tidy.timer >/dev/null 2>&1 && echo "  SD card tidy switched on"; fi
 fi
 
 # --- setup portal (autodarts.local, the setup Wi-Fi): runs from $CUR/wifi-portal

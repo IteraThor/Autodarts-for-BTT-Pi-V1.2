@@ -58,6 +58,15 @@ def _admin(args: List[str], timeout: float = 20) -> Tuple[int, str]:
     return code, out
 
 
+def _no_wps() -> None:
+    """The network just joined: no router push-button (WPS) try before each connect, about a second sooner
+    at every start. Its password is saved anyway; open networks have nothing to change (the call fails)."""
+    code, name = _cmd(["nmcli", "-g", "GENERAL.CONNECTION", "device", "show", "wlan0"], 10)
+    if code == 0 and name.strip():
+        _admin(["nmcli", "connection", "modify", "id", name.strip(), "802-11-wireless-security.wps-method",
+                "disabled"], 10)
+
+
 def power(action: str) -> Tuple[str, bool]:
     """Restart ("reboot") or switch off ("poweroff") the Pi. Never on Windows."""
     if WIN or action not in ("reboot", "poweroff"):
@@ -194,6 +203,7 @@ def connect(ssid: str, password: Optional[str] = None) -> Tuple[str, bool]:
             code, out = _admin(["nmcli", "dev", "wifi", "connect", ssid, "password", password], 40)
     scan()
     if code == 0:
+        _no_wps()
         return f"Connected to {ssid}", True
     low = out.lower()
     if "secrets were required" in low or "password" in low or "802-1x" in low:

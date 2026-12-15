@@ -4,6 +4,7 @@ import random
 import time
 from typing import List, Optional, Tuple
 
+from sb import clock
 from sb.checkout import checkout
 
 DART_EVERY = 1.3      # seconds between darts
@@ -58,7 +59,7 @@ class DemoMatch:
         self.throws: List[dict] = []
         self.visit_start = self.scores[self.player]
         self.busted = False
-        self.next_at = time.time() + DART_EVERY
+        self.next_at = clock.now() + DART_EVERY
         self.visit_over = False
 
     def _snapshot(self) -> None:
@@ -117,14 +118,14 @@ class DemoMatch:
                 self.visit_over = True
             elif len(self.throws) == 3:
                 self.visit_over = True
-        self.next_at = time.time() + (TAKEOUT_PAUSE if self.visit_over else DART_EVERY)
+        self.next_at = clock.now() + (TAKEOUT_PAUSE if self.visit_over else DART_EVERY)
 
     def _end_visit(self) -> None:
         if self.scores[self.player] == 0:
             if self.legs[self.player] >= self.legs_to_win:
                 self.finished = True
                 self.winner = self.player
-                self.next_at = time.time() + RESTART_AFTER
+                self.next_at = clock.now() + RESTART_AFTER
                 return
             self.leg += 1
             self.starter = (self.starter + 1) % len(self.names)
@@ -140,7 +141,7 @@ class DemoMatch:
         if not self.history:
             return False
         self.__dict__.update(self.history.pop())
-        self.next_at = time.time() + DART_EVERY * 2
+        self.next_at = clock.now() + DART_EVERY * 2
         self.version += 1
         return True
 
@@ -167,11 +168,11 @@ class DemoMatch:
                 self.busted = True
                 break
         self.scores[self.player] = self.visit_start if self.busted else left
-        self.next_at = time.time() + TAKEOUT_PAUSE * 2
+        self.next_at = clock.now() + TAKEOUT_PAUSE * 2
         self.version += 1
 
     def reset_board(self) -> None:
-        self.next_at = time.time() + DART_EVERY
+        self.next_at = clock.now() + DART_EVERY
         self.version += 1
 
     # --- Autodarts-shaped state ---------------------------------------------------------------

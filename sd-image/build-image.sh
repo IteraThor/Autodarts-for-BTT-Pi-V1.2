@@ -33,6 +33,8 @@ SW_CUR="$(readlink -f "$SW/current" 2>/dev/null || true)"
 [ -n "$SW_CUR" ] && [ -f "$SW_CUR/VERSION" ] && [ "$(dirname "$SW_CUR")" = "$SW/releases" ] \
   || die "the board software is not installed with its updater ($SW/current) - install a release first"
 SW_VER="$(cat "$SW_CUR/VERSION")"
+# the Python parts' compiled files (the Python scoreboard is the fallback: it may never have run here)
+python3 -m compileall -q "$SW_CUR/scoreboard" "$SW_CUR/wifi-portal" "$SW_CUR/updater" >/dev/null || true
 IMAGE_DATE="$(date +%Y-%m-%d)"
 AU="$SW_CUR/auto-update"            # Autodarts' automatic updates, from the board software in use
 for f in "$AU/autodarts-auto-update" "$AU/autodarts-update.service" "$AU/autodarts-update.timer" \
@@ -125,7 +127,7 @@ rsync -aHAXx --numeric-ids \
   --exclude="/etc/sudoers.d/zz-autodarts-nopasswd" \
   --include="$SW/releases/$(basename "$SW_CUR")/***" --exclude="$SW/releases/*" --exclude="$SW/.current.new" \
   --exclude="/etc/autodarts-btt/source" --exclude="/var/lib/autodarts-btt/*" \
-  --exclude="/$H/scoreboard/secrets.json*" --exclude="/$H/scoreboard/last_game.json" \
+  --exclude="/$H/scoreboard/secrets.json*" --exclude="/$H/scoreboard/last_game.json" --exclude="/$H/scoreboard/identity.json" --exclude="/$H/scoreboard/avatar.img" --exclude="/$H/scoreboard/start-screen.bgr*" \
   --exclude="/$H/scoreboard/*.log" \
   --include="/var/log.hdd/**/" --exclude="/var/log.hdd/**" \
   --include="/var/log/**/" --exclude="/var/log/**" \
@@ -220,7 +222,7 @@ for f in "$R"/etc/ssh/ssh_host_* "$UH/.ssh/authorized_keys" "$UH/.config/autodar
          "$UH/.config/autodarts/web-tokens.json" "$UH/.config/autodarts/calibration.json" "$UH/autoglow2/secrets.json" \
          "$UH/ad-backup" "$UH/.bash_history" "$R/root/.bash_history" "$R/etc/sudoers.d/90-claude-temp" \
          "$R/var/lib/tailscale" "$R/etc/shadow-" "$R/usr/bin/tailscale" "$R/var/lib/autodarts-wifi-portal/cameras.json" \
-         "$UH/scoreboard/secrets.json" "$UH/scoreboard/last_game.json" "$R/etc/sudoers.d/zz-autodarts-nopasswd"; do
+         "$UH/scoreboard/secrets.json" "$UH/scoreboard/last_game.json" "$UH/scoreboard/identity.json" "$UH/scoreboard/avatar.img" "$UH/scoreboard/start-screen.bgr" "$R/etc/sudoers.d/zz-autodarts-nopasswd"; do
   [ -e "$f" ] && problems+=("${f#"$R"}")
 done
 grep -qE "^WIFI_PASSWD=['\"]?[^'\"[:space:]]" "$R/boot/system.cfg" 2>/dev/null && problems+=("Wi-Fi password in /boot/system.cfg")

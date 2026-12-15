@@ -31,7 +31,11 @@ t "armbianEnv rootdev points at the image's system partition" grep -qxE "rootdev
 t "fstab has the image's system partition" grep -q "$RU" $M/etc/fstab
 t "fstab has the image's boot partition" grep -q "$BU" $M/etc/fstab
 t "boot script present" test -s $M/boot/boot.scr
+t "packed kernel is the same kernel" sh -c "gzip -dc $M/boot/Image.gz | cmp -s - $M/boot/Image"
 t "fast-start init present" test -x $M/opt/scoreboard-splash/init
+t "early scoreboard hand-over present" test -x $M/opt/scoreboard-splash/adopt
+t "SD card tidy switched on" test -L $M/etc/systemd/system/timers.target.wants/scoreboard-sd-tidy.timer
+t "update count moved out of the boot" test ! -e $M/etc/cron.d/armbian-updates
 t "screen check present" test -x $M/opt/scoreboard-splash/screen
 t "screen check is a valid script" sh -n $M/opt/scoreboard-splash/screen
 t "scoreboard service skips itself without a screen" grep -q "^ExecCondition=/bin/sh /opt/scoreboard-splash/screen" $M/etc/systemd/system/scoreboard.service
@@ -57,7 +61,10 @@ t "image date recorded" grep -qxE "20[0-9]{2}-[01][0-9]-[0-3][0-9]" $M/etc/autod
 t "real update address (no test address)" test ! -e $M/etc/autodarts-btt/source
 t "no update history" sh -c "! ls -A $M/var/lib/autodarts-btt 2>/dev/null | grep -q ."
 t "scoreboard program, fonts and wheel present" sh -c "test -s $SWC/scoreboard/scoreboard.py && ls $SWC/scoreboard/fonts/*.otf && grep -q 'def draw_wheel' $SWC/scoreboard/scoreboard.py"
-t "scoreboard starts from the updater's folder" grep -q "^ExecStart=/usr/bin/python3 /opt/autodarts-btt/current/scoreboard/start.py" $M/etc/systemd/system/scoreboard.service
+t "scoreboard starts through run (Rust, or Python)" grep -q "^ExecStart=/bin/sh /opt/scoreboard-splash/run" $M/etc/systemd/system/scoreboard.service
+t "program chooser present" sh -c "test -x $M/opt/scoreboard-splash/run && sh -n $M/opt/scoreboard-splash/run && grep -q /opt/autodarts-btt/current/scoreboard-rs/scoreboard $M/opt/scoreboard-splash/run"
+t "Rust scoreboard present, for the board" sh -c "test -x $SWC/scoreboard-rs/scoreboard && head -c 20 $SWC/scoreboard-rs/scoreboard | od -An -tx1 | tr -d ' \\n' | grep -q '^7f454c46020101.*b700\$'"
+t "Python scoreboard kept as the fallback" test -s $SWC/scoreboard/start.py
 t "scoreboard keeps its settings in ~/scoreboard" grep -q "SCOREBOARD_DATA=$H/scoreboard" $M/etc/systemd/system/scoreboard.service
 t "no old program files in ~/scoreboard" sh -c "! ls $M$H/scoreboard/scoreboard.py $M$H/scoreboard/sb 2>/dev/null | grep -q ."
 t "settings page runs from the updater's folder" grep -q "/opt/autodarts-btt/current/wifi-portal/portal.py" $M/etc/systemd/system/autodarts-wifi-portal.service.d/board-software.conf
@@ -88,7 +95,7 @@ t "no SSH host keys" sh -c "! ls $M/etc/ssh/ssh_host_* 2>/dev/null | grep -q ."
 t "no SSH login keys" sh -c "! ls $M$H/.ssh/* $M/root/.ssh/* 2>/dev/null | grep -q ."
 t "no password-free admin rule" test ! -e $M/etc/sudoers.d/zz-autodarts-nopasswd
 t "no Autodarts sign-in/board link" sh -c "! ls $M$H/.config/autodarts/* 2>/dev/null | grep -q ."
-t "no scoreboard sign-in, last game or logs" sh -c "! ls $M$H/scoreboard/secrets.json* $M$H/scoreboard/last_game.json $M$H/scoreboard/*.log 2>/dev/null | grep -q ."
+t "no scoreboard sign-in, account, last game or logs" sh -c "! ls $M$H/scoreboard/secrets.json* $M$H/scoreboard/identity.json $M$H/scoreboard/avatar.img $M$H/scoreboard/start-screen.bgr* $M$H/scoreboard/last_game.json $M$H/scoreboard/*.log 2>/dev/null | grep -q ."
 t "no LED lighting sign-in" test ! -e $M$H/autoglow2/secrets.json
 t "no one-time setup scripts or backups in the scoreboard folder" sh -c "! ls $M$H/scoreboard/setup-*.sh $M$H/scoreboard/*.before-* 2>/dev/null | grep -q ."
 t "no build folder" test ! -e $M$H/build

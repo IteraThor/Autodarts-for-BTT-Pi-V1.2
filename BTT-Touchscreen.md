@@ -9,11 +9,12 @@ Add a **7" BTT HDMI7 touchscreen** to your board and it becomes a scoreboard rig
 | | |
 |---|---|
 | **Readable from the oche** | Huge numbers, one row per player, the thrower's row on top |
-| **Ready in seconds** | The picture is on the screen about 6 seconds after you plug in the power |
+| **Ready in seconds** | The home screen is up a few seconds after you plug in the power |
 | **No extra device** | Start, play and finish a match on the screen. Your phone stays in your pocket |
 | **Fix wrong darts** | Tap a dart, turn the wheel, tap the right field. Done |
-| **Light on the board** | A small program drawn straight to the screen, no web browser. Autodarts keeps the board's power |
+| **Light on the board** | A small program drawn straight to the screen, no web browser (about 25 MB of memory). Autodarts keeps the board's power |
 | **Same SD card image** | Screen plugged in: scoreboard. No screen: the board runs as before |
+| **English or German** | Switch in *Settings* |
 | **Updates with one tap** | New versions show up in *Settings* on the screen |
 
 ## What you need
@@ -30,7 +31,7 @@ Plug the screen in **before** you plug in the board's power: the board checks fo
 
 <img src="assets/touchscreen/boot.png" width="480" alt="Start-up picture: BTT × Autodarts by IteraThor, with a loading bar">
 
-Plug in the power. The start-up picture shows up at once, the scoreboard a few seconds later.
+Plug in the power. The very first time, this start-up picture shows up at once and the scoreboard a few seconds later. After that, the board shows its home screen right away.
 
 ### 2 · Home screen
 
@@ -86,31 +87,38 @@ Tap anywhere during a match: **Undo**, **Next player**, **Reset board**, **Calib
 
 ## Settings on the screen
 
-<img src="assets/touchscreen/settings.png" width="480" alt="Settings: Autodarts account, Wi-Fi, time, language, restart and shut down, update, look">
+<img src="assets/touchscreen/settings.png" width="480" alt="Settings: Autodarts account, Wi-Fi, time, language, energy, restart and shut down, update, look">
 
 | | |
 |---|---|
 | **Autodarts account** | Sign out, switch to another of your boards |
 | **Wi-Fi** | Pick a network and type its password on the screen |
 | **Time** | See if the clock is right, sync it with one tap |
+| **Language** | English or Deutsch |
+| **Energy** | Light or dark, when the screen goes idle and what it shows then |
 | **Restart / Shut down** | Switch the board off safely |
-| **Look** | Three colour styles, see below |
+| **Look** | Three colour styles, each light or dark, see below |
 | **Update** | Shows **Update ready** when there is a new version |
 
 | Wi-Fi | Board software update |
 |:---:|:---:|
 | <img src="assets/touchscreen/wifi.png" width="400" alt="Wi-Fi networks list"> | <img src="assets/touchscreen/update.png" width="400" alt="Board software: installed version, a new version is ready, Update button"> |
+| **Energy** | **Auf Deutsch** |
+| <img src="assets/touchscreen/energy.png" width="400" alt="Energy: light or dark, idle after 1 to 30 minutes or never, idle screen dimmed, big clock or black, stay bright in a match"> | <img src="assets/touchscreen/german.png" width="400" alt="The settings screen in German"> |
+
+**Energy:** after a while without a tap or a dart the screen goes idle: dimmed, a big clock, or black. A tap or a dart wakes it up.
 
 Updates never install by themselves: you tap **Update**. If a new version does not start, the board goes back to the previous one by itself.
 
-### Three looks
+### Three looks, light or dark
 
-| Night | Graphite | Blue |
-|:---:|:---:|:---:|
-| <img src="assets/touchscreen/start.png" width="260" alt="Night look"> | <img src="assets/touchscreen/look-graphite.png" width="260" alt="Graphite look"> | <img src="assets/touchscreen/look-blue.png" width="260" alt="Blue look"> |
+| | Sapphire | Jade | Amethyst |
+|:---:|:---:|:---:|:---:|
+| **Dark** | <img src="assets/touchscreen/start.png" width="240" alt="Sapphire, dark"> | <img src="assets/touchscreen/look-jade-dark.png" width="240" alt="Jade, dark"> | <img src="assets/touchscreen/look-amethyst-dark.png" width="240" alt="Amethyst, dark"> |
+| **Light** | <img src="assets/touchscreen/look-sapphire-light.png" width="240" alt="Sapphire, light"> | <img src="assets/touchscreen/look-jade-light.png" width="240" alt="Jade, light"> | <img src="assets/touchscreen/look-amethyst-light.png" width="240" alt="Amethyst, light"> |
 
-Tap **Look** in the settings to switch. The match screen stays the same in all three, made for good contrast on this screen.
+Tap **Look** in the settings to switch. Light or dark is under **Energy**: always dark, always light, or *By time* (light from 7:00 to 19:00). The match screen stays the same in all of them, made for good contrast on this screen.
 
 ---
 
-<sub>[Back to the setup guide](README.md) · The scoreboard's code is in [`scoreboard/`](scoreboard). Screenshots show example players.</sub>
+<sub>[Back to the setup guide](README.md) · The scoreboard's code is in [`scoreboard-rs/`](scoreboard-rs) (Rust, the one in use) and [`scoreboard/`](scoreboard) (Python, kept as a fallback, plus the boot pieces and fonts). Screenshots show example players.</sub>

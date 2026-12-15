@@ -1,0 +1,13 @@
+[Unit]
+Description=Scoreboard: keeps the SD card's safety log short, for a quick start after a power cut
+ConditionPathExists=/opt/scoreboard-splash/sd-tidy.py
+
+[Service]
+ExecStart=/usr/bin/python3 -S -I /opt/scoreboard-splash/sd-tidy.py
+Nice=19
+IOSchedulingClass=idle
+CapabilityBoundingSet=CAP_SYS_ADMIN
+NoNewPrivileges=yes
+PrivateNetwork=yes
+Restart=on-failure
+RestartSec=60
