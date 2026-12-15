@@ -1,0 +1,10 @@
+# Personal files of a running scoreboard (sign-in, last game, logs) - never uploaded
+scoreboard/secrets.json*
+scoreboard/last_game.json
+scoreboard/config.json
+scoreboard/live-log.txt
+scoreboard/*.log
+# Made by the computer, not by hand
+__pycache__/
+*.pyc
+dist/

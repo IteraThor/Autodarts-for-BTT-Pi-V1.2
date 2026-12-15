@@ -21,7 +21,7 @@ You also need Wi-Fi (2.4 GHz) or a network cable, a phone, and a computer with a
 
 ## 1 · Download
 
-- **Board image:** open the [latest release](https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2/releases/latest) and click the `.img.xz` file under *Assets* (about 500 MB)
+- **Board image:** open the [releases](https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2/releases) and click the `.img.xz` file under *Assets* of the newest release that has one (about 600 MB). An older image is fine: the board updates its software itself
 - **Flash tool:** [balenaEtcher](https://etcher.balena.io/)
 
 <img src="assets/screens/1-release.png" width="640" alt="Release page, Assets: download the .img.xz file">
@@ -72,6 +72,7 @@ The board also checks which cameras are plugged in and picks a resolution that g
 
 Calibrate once on a computer at **`http://autodarts.local:3180`**, then tap **Play**.
 From now on: plug in the power, and Autodarts starts by itself. It also updates itself after start-up and at night (you can turn this off in the settings).
+The board software (touchscreen scoreboard and settings page) updates with one tap: the board checks once a day and shows **Update ready** on the touchscreen (*Settings*) and on the settings page (*Board software*). If a new version does not start, the board goes back to the previous one by itself.
 
 > [!NOTE]
 > Taking the board somewhere else? It remembers every Wi-Fi it has joined. In a new place it opens `Autodarts-Setup` again after a minute. Just repeat step 4.
@@ -91,6 +92,7 @@ Everything else is on **`http://autodarts.local/settings`** (or tap *Board setti
 | **Time** | Sync the board's clock and time zone with your phone |
 | **Network** | Saved Wi-Fi networks · connect to a different Wi-Fi |
 | **System** | Temperature, memory, storage · update the system · restart · shut down |
+| **Board software** | Version of the touchscreen scoreboard and this page · check for updates · install with one tap |
 | **Remote access** | Optional [Tailscale](https://tailscale.com) to reach the board from anywhere · SSH on/off |
 | **Logs** | View or download logs for support |
 
@@ -120,7 +122,9 @@ git clone https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2.git && sudo bas
 
 | Folder | What it is |
 |---|---|
+| [`scoreboard/`](scoreboard) | Touchscreen scoreboard for the 7" BTT HDMI7 screen, with the fast-start boot picture |
 | [`wifi-portal/`](wifi-portal) | Setup Wi-Fi, `autodarts.local` sign-in page and the settings page |
+| [`updater/`](updater) | Board software updates from this repository's releases ([how to publish one](updater/RELEASING.md)) |
 | [`auto-update/`](auto-update) | Autodarts update after start-up and every night (on in the image, switch in the settings) |
 | [`sd-image/`](sd-image) | Builds the ready-to-flash image from a working board, with all personal data removed |
 | [`setup-autodarts.sh`](setup-autodarts.sh) | Turns a fresh CB1 image into a lean Autodarts board |

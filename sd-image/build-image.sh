@@ -10,7 +10,6 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-REPO="$(dirname "$HERE")"
 OUT="${1:-/var/tmp/autodarts-image}"
 NAME="autodarts-btt-pi-$(date +%Y-%m-%d)"
 USR=autodarts
@@ -27,8 +26,17 @@ ROOTDEV="$(findmnt -no SOURCE /)"; BOOTDEV="$(findmnt -no SOURCE /boot)"
 DISK="/dev/$(lsblk -no PKNAME "$ROOTDEV")"
 case "$ROOTDEV" in "${DISK}p2"|"${DISK}2") ;; *) die "unexpected disk layout: / is $ROOTDEV";; esac
 case "$BOOTDEV" in "${DISK}p1"|"${DISK}1") ;; *) die "unexpected disk layout: /boot is $BOOTDEV";; esac
-for f in "$REPO/auto-update/autodarts-auto-update" "$HERE/autodarts-ssh-on-request.service" \
-         "$UHOME/autoglow2/defaults/game_flows.json"; do
+# The board software (scoreboard, portal, boot picture) must be installed by its updater, so boards
+# from this image can update it later: only the version in use goes into the image.
+SW=/opt/autodarts-btt
+SW_CUR="$(readlink -f "$SW/current" 2>/dev/null || true)"
+[ -n "$SW_CUR" ] && [ -f "$SW_CUR/VERSION" ] && [ "$(dirname "$SW_CUR")" = "$SW/releases" ] \
+  || die "the board software is not installed with its updater ($SW/current) - install a release first"
+SW_VER="$(cat "$SW_CUR/VERSION")"
+IMAGE_DATE="$(date +%Y-%m-%d)"
+AU="$SW_CUR/auto-update"            # Autodarts' automatic updates, from the board software in use
+for f in "$AU/autodarts-auto-update" "$AU/autodarts-update.service" "$AU/autodarts-update.timer" \
+         "$HERE/autodarts-ssh-on-request.service" "$UHOME/autoglow2/defaults/game_flows.json"; do
   [ -e "$f" ] || die "missing $f"
 done
 
@@ -73,11 +81,18 @@ sfdisk -d "$DISK" | grep -vE '^(device|first-lba|last-lba|sector-size):' \
   | sfdisk -q --no-reread --no-tell-kernel "$IMG"
 # The image gets its own disk and filesystem IDs, so it never looks like this board's card
 # (the boot script reads the disk ID at boot; fstab and armbianEnv.txt are updated below).
-sfdisk -q --disk-id "$IMG" "0x$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')"
+NEW_DISKID=$(od -An -N4 -tx4 /dev/urandom | tr -d ' \n')
+sfdisk -q --disk-id "$IMG" "0x$NEW_DISKID"
 LOOP=$(losetup -P --show -f "$IMG")
 sleep 1
 
 OLD_ROOT_UUID=$(blkid -s UUID -o value "$ROOTDEV"); OLD_BOOT_UUID=$(blkid -s UUID -o value "$BOOTDEV")
+# Without an initramfs (touchscreen fast start) the kernel finds the system by its partition ID
+# (rootdev=PARTUUID=<disk ID>-02 in armbianEnv.txt): the image's own disk ID goes in there below.
+OLD_ROOT_PARTUUID=$(blkid -s PARTUUID -o value "$ROOTDEV")
+NEW_ROOT_PARTUUID="$NEW_DISKID-${OLD_ROOT_PARTUUID##*-}"
+[[ "$OLD_ROOT_PARTUUID" =~ ^[0-9a-f]{8}-0?2$ ]] && [[ "$NEW_DISKID" =~ ^[0-9a-f]{8}$ ]] \
+  || die "unexpected partition IDs: $OLD_ROOT_PARTUUID / $NEW_DISKID"
 ROOT_LABEL=$(blkid -s LABEL -o value "$ROOTDEV" || true); BOOT_LABEL=$(blkid -s LABEL -o value "$BOOTDEV" || true)
 FATBITS=32; [ "$(blkid -s VERSION -o value "$BOOTDEV" || true)" = "FAT16" ] && FATBITS=16
 mkfs.ext4 -q -L "${ROOT_LABEL:-armbi_root}" "${LOOP}p2"
@@ -107,7 +122,13 @@ rsync -aHAXx --numeric-ids \
   --exclude="/var/lib/systemd/coredump/*" --exclude="/var/lib/sudo/*" --exclude="/var/mail/*" \
   --exclude="/var/backups/*" --exclude="/etc/shadow-" --exclude="/etc/gshadow-" \
   --exclude="/etc/ssh/ssh_host_*" --exclude="/etc/sudoers.d/90-claude-temp" \
+  --exclude="/etc/sudoers.d/zz-autodarts-nopasswd" \
+  --include="$SW/releases/$(basename "$SW_CUR")/***" --exclude="$SW/releases/*" --exclude="$SW/.current.new" \
+  --exclude="/etc/autodarts-btt/source" --exclude="/var/lib/autodarts-btt/*" \
+  --exclude="/$H/scoreboard/secrets.json*" --exclude="/$H/scoreboard/last_game.json" \
+  --exclude="/$H/scoreboard/*.log" \
   --include="/var/log.hdd/**/" --exclude="/var/log.hdd/**" \
+  --include="/var/log/**/" --exclude="/var/log/**" \
   --exclude="/root/.bash_history" --exclude="/root/.ssh/*" --exclude="/root/.cache" \
   --exclude="/$H/.ssh/*" --exclude="/$H/.bash_history" --exclude="/$H/.zsh_history" \
   --exclude="/$H/.python_history" --exclude="/$H/.lesshst" --exclude="/$H/.wget-hsts" \
@@ -117,7 +138,7 @@ rsync -aHAXx --numeric-ids \
   --exclude="/$H/ad-backup" --exclude="/$H/autoglow" --exclude="/$H/wifi-portal" --exclude="/$H/led_*.py" \
   --exclude="/$H/build" \
   --exclude="/$H/.config/systemd/user/autoglow.service" \
-  --exclude="/$H/autoglow2/secrets.json" --exclude="/$H/autoglow2/*.bak" --exclude="__pycache__" \
+  --exclude="/$H/autoglow2/secrets.json" --exclude="/$H/autoglow2/*.bak" --exclude="/$H/**/__pycache__" \
   / "$R/" || [ $? -eq 24 ]   # 24 = a file vanished while copying (normal on a running system)
 mkdir -p "$R/boot"; mount "${LOOP}p1" "$R/boot"
 rsync -rt --exclude="System Volume Information" /boot/ "$R/boot/"
@@ -127,14 +148,20 @@ echo "Autodarts is running again."
 # ---------------------------------------------------------------- 3. make the copy "factory new"
 say "Cleaning the copy"
 sed -i "s/$OLD_ROOT_UUID/$NEW_ROOT_UUID/g; s/$OLD_BOOT_UUID/$NEW_BOOT_UUID/g" "$R/etc/fstab"
-sed -i "s/$OLD_ROOT_UUID/$NEW_ROOT_UUID/g" "$R/boot/armbianEnv.txt"
+sed -i "s/$OLD_ROOT_UUID/$NEW_ROOT_UUID/g; s/$OLD_ROOT_PARTUUID/$NEW_ROOT_PARTUUID/g" "$R/boot/armbianEnv.txt"
 grep -q "$NEW_ROOT_UUID" "$R/etc/fstab" && grep -q "$NEW_BOOT_UUID" "$R/etc/fstab" \
-  && grep -q "$NEW_ROOT_UUID" "$R/boot/armbianEnv.txt" || die "could not update the disk IDs in the copy"
+  && grep -qE "^rootdev=(UUID=$NEW_ROOT_UUID|PARTUUID=$NEW_ROOT_PARTUUID)\$" "$R/boot/armbianEnv.txt" \
+  || die "could not update the disk IDs in the copy"
 # new identity on first start: Armbian makes new SSH keys and grows the system to the card size
 : > "$R/etc/machine-id"
 systemctl --root="$R" enable armbian-firstrun.service armbian-resize-filesystem.service >/dev/null 2>&1
 rm -f "$R/root/.no_rootfs_resize"
 sed -i '/^IMAGE_UUID=/d' "$R/etc/armbian-image-release" 2>/dev/null || true
+
+# board software: the image's date (an update that needs a newer image says so instead of installing)
+install -d -m 755 "$R/etc/autodarts-btt"
+echo "$IMAGE_DATE" > "$R/etc/autodarts-btt/image"
+echo "Board software $SW_VER, image date $IMAGE_DATE"
 
 # login: one known password, SSH off (put a file named "ssh" on the BOOT partition to turn it on)
 echo "$USR:$DEFAULT_PASSWORD" | chpasswd -R "$R"
@@ -152,9 +179,9 @@ fi
 # Autodarts: starts with a fresh config (new board identity, cameras picked automatically)
 # and updates itself after start-up and every night
 UH="$R$UHOME"
-install -o "$UID_" -g "$UID_" -Dm 0755 "$REPO/auto-update/autodarts-auto-update" "$UH/.local/bin/autodarts-auto-update"
-install -o "$UID_" -g "$UID_" -Dm 0644 "$REPO/auto-update/autodarts-update.service" "$UH/.config/systemd/user/autodarts-update.service"
-install -o "$UID_" -g "$UID_" -Dm 0644 "$REPO/auto-update/autodarts-update.timer" "$UH/.config/systemd/user/autodarts-update.timer"
+install -o "$UID_" -g "$UID_" -Dm 0755 "$AU/autodarts-auto-update" "$UH/.local/bin/autodarts-auto-update"
+install -o "$UID_" -g "$UID_" -Dm 0644 "$AU/autodarts-update.service" "$UH/.config/systemd/user/autodarts-update.service"
+install -o "$UID_" -g "$UID_" -Dm 0644 "$AU/autodarts-update.timer" "$UH/.config/systemd/user/autodarts-update.timer"
 install -o "$UID_" -g "$UID_" -d "$UH/.config/systemd/user/timers.target.wants"
 ln -sfn ../autodarts-update.timer "$UH/.config/systemd/user/timers.target.wants/autodarts-update.timer"
 chown -h "$UID_:$UID_" "$UH/.config/systemd/user/timers.target.wants/autodarts-update.timer"
@@ -192,10 +219,23 @@ ls "$R/etc/NetworkManager/system-connections/"* >/dev/null 2>&1 && problems+=("s
 for f in "$R"/etc/ssh/ssh_host_* "$UH/.ssh/authorized_keys" "$UH/.config/autodarts/config.toml" \
          "$UH/.config/autodarts/web-tokens.json" "$UH/.config/autodarts/calibration.json" "$UH/autoglow2/secrets.json" \
          "$UH/ad-backup" "$UH/.bash_history" "$R/root/.bash_history" "$R/etc/sudoers.d/90-claude-temp" \
-         "$R/var/lib/tailscale" "$R/etc/shadow-" "$R/usr/bin/tailscale" "$R/var/lib/autodarts-wifi-portal/cameras.json"; do
+         "$R/var/lib/tailscale" "$R/etc/shadow-" "$R/usr/bin/tailscale" "$R/var/lib/autodarts-wifi-portal/cameras.json" \
+         "$UH/scoreboard/secrets.json" "$UH/scoreboard/last_game.json" "$R/etc/sudoers.d/zz-autodarts-nopasswd"; do
   [ -e "$f" ] && problems+=("${f#"$R"}")
 done
 grep -qE "^WIFI_PASSWD=['\"]?[^'\"[:space:]]" "$R/boot/system.cfg" 2>/dev/null && problems+=("Wi-Fi password in /boot/system.cfg")
+# board software: only the version in use, the real update address, no updater leftovers
+[ -e "$R/etc/autodarts-btt/source" ] && problems+=("a test update address (/etc/autodarts-btt/source)")
+[ "$(ls "$R$SW/releases")" = "$(basename "$SW_CUR")" ] || problems+=("more than one board software version in $SW/releases")
+[ -n "$(ls -A "$R/var/lib/autodarts-btt" 2>/dev/null)" ] && problems+=("updater leftovers in /var/lib/autodarts-btt")
+# compiled Python files must be there (the scoreboard would otherwise recompile at every start)
+ls "$R"/usr/lib/python3.*/__pycache__/*.pyc >/dev/null 2>&1 || problems+=("Python's compiled files are missing")
+ls "$R$SW/releases/$(basename "$SW_CUR")"/scoreboard/__pycache__/scoreboard.*.pyc >/dev/null 2>&1 \
+  || problems+=("the scoreboard's compiled files are missing")
+# Logs are this board's history (logins, networks, packed .gz files the search below cannot read):
+# only the log folders are copied, never a log file. (/var/log is on the card once the RAM log is off.)
+logs=$(find "$R/var/log" "$R/var/log.hdd" -type f 2>/dev/null | head -3 | sed "s#^$R##" | paste -sd, -)
+[ -n "$logs" ] && problems+=("log files: $logs")
 
 # This board's real secrets must appear nowhere in the copy
 ( umask 077; : > "$WORK/.secrets" )
@@ -207,7 +247,8 @@ grep -qE "^WIFI_PASSWD=['\"]?[^'\"[:space:]]" "$R/boot/system.cfg" 2>/dev/null &
   done
   getent shadow "$USR" | cut -d: -f2 || true
   awk '{print $2}' "$UHOME/.ssh/authorized_keys" 2>/dev/null || true
-  python3 - "$UHOME/.config/autodarts/config.toml" "$UHOME/.config/autodarts/web-tokens.json" "$UHOME/autoglow2/secrets.json" <<'PY' || true
+  python3 - "$UHOME/.config/autodarts/config.toml" "$UHOME/.config/autodarts/web-tokens.json" "$UHOME/autoglow2/secrets.json" \
+            "$UHOME/scoreboard/secrets.json" <<'PY' || true
 import json, re, sys
 TOKEN = re.compile(r"[A-Za-z0-9._~+/=-]{24,}")   # keys, tokens, IDs - not URLs or words
 def walk(v):

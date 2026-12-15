@@ -1,0 +1,8 @@
+[Unit]
+Description=Scoreboard: normal processor speed after the boot, network service safety net
+
+[Service]
+Type=oneshot
+# safety net: if the network service did not start during the boot, start it now
+ExecStart=-/bin/sh -c 'systemctl is-active -q NetworkManager.service || systemctl start --no-block NetworkManager.service'
+ExecStart=-/bin/sh -c 'for p in /sys/devices/system/cpu/cpufreq/policy*; do echo ondemand > "$p/scaling_governor"; done'

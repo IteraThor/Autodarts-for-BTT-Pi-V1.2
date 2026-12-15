@@ -1,0 +1,29 @@
+[Unit]
+Description=Autodarts touchscreen scoreboard
+# Starts right at the beginning of the boot, together with the boot picture; it is "started" once its
+# first picture is on the screen (Type=notify) - some services wait for that (After=scoreboard.service).
+DefaultDependencies=no
+After=systemd-journald.socket
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+TimeoutStartSec=30
+User=autodarts
+Group=autodarts
+WorkingDirectory=/home/autodarts/scoreboard
+# The program comes from the board software updater's folder (the version in use); its settings,
+# sign-in and last game stay in ~/scoreboard
+Environment=HOME=/home/autodarts PYTHONUNBUFFERED=1 SCOREBOARD_DATA=/home/autodarts/scoreboard
+# Touchscreen mode only: without a screen at boot (headless board) it is skipped - not failed, not
+# restarted. Decided at boot only: plugging a screen in later does nothing, unplugging does not stop it.
+ExecCondition=/bin/sh /opt/scoreboard-splash/screen
+ExecStart=/usr/bin/python3 /opt/autodarts-btt/current/scoreboard/start.py
+Nice=-5
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

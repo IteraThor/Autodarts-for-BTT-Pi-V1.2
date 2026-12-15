@@ -1,0 +1,99 @@
+#!/bin/bash
+# Board software: puts this version's system pieces in place (packed as install.sh in every release).
+# Run by the updater as root from the version's folder, right after /opt/autodarts-btt/current points
+# here. Safe to run again, also when going back to an older version. Only replaces files that differ.
+# Never touched: settings, sign-ins, Wi-Fi, which services are switched on or off.
+set -euo pipefail
+cd "$(dirname "$0")"
+CUR=/opt/autodarts-btt/current
+U=autodarts
+UH=$(getent passwd "$U" | cut -d: -f6)
+UID_=$(id -u "$U")
+SPLASH=/opt/scoreboard-splash
+B=scoreboard/boot
+echo "Board software $(cat VERSION) (before: ${PREVIOUS_VERSION:-none})"
+
+put() {  # put FILE TARGET MODE [OWNER]: replace the target only when it differs, in one step
+  local src=$1 dst=$2 mode=$3 owner=${4:-root}
+  if [ -e "$dst" ] && cmp -s "$src" "$dst" && [ "$(stat -c %a "$dst")" = "$mode" ]; then return 0; fi
+  install -D -m "$mode" -o "$owner" -g "$owner" "$src" "$dst.new.$$"
+  mv -f "$dst.new.$$" "$dst"
+  echo "  updated $dst"
+}
+
+# --- the scoreboard's settings, sign-in and last game stay in ~/scoreboard (its program: $CUR/scoreboard)
+install -d -o "$U" -g "$U" -m 775 "$UH/scoreboard"
+
+# --- boot picture and fast start (every SD card image has them)
+if [ -d "$SPLASH" ]; then
+  for f in splash.py splash.bgr splash-bar.bgr splash-bar.txt show-splash.sh preload.py dhcp-delay.sh; do
+    put "$B/$f" "$SPLASH/$f" 644
+  done
+  sh -n "$B/init.sh"
+  sh -n "$B/screen.sh"
+  put "$B/init.sh" "$SPLASH/init" 755          # the kernel starts this first: checked above
+  put "$B/screen.sh" "$SPLASH/screen" 755
+  for l in "$SPLASH"/preload*.list; do         # lists made before the updater name the old program folder
+    if [ -f "$l" ] && grep -q "$UH/scoreboard/" "$l"; then
+      sed -i "s#$UH/scoreboard/#$CUR/scoreboard/#g" "$l"; echo "  $l: new program folder"
+    fi
+  done
+  for f in scoreboard.service scoreboard-splash.service scoreboard-cpu-normal.service scoreboard-cpu-normal.timer; do
+    put "$B/$f" "/etc/systemd/system/$f" 644
+  done
+  put "$B/90-scoreboard-dhcp-delay.rules" /etc/udev/rules.d/90-scoreboard-dhcp-delay.rules 644
+fi
+
+# --- setup portal (autodarts.local, the setup Wi-Fi): runs from $CUR/wifi-portal
+put wifi-portal/autodarts-wifi-portal.service /etc/systemd/system/autodarts-wifi-portal.service 644
+d=/etc/systemd/system/autodarts-wifi-portal.service.d
+tmp=$(mktemp)
+printf '[Service]\n# Board software updates: the portal runs from the version in use\nExecStart=\nExecStart=/usr/bin/python3 -u %s/wifi-portal/portal.py\n' "$CUR" > "$tmp"
+put "$tmp" "$d/board-software.conf" 644
+rm -f "$tmp"
+if [ -d /usr/local/lib/autodarts-wifi-portal ]; then
+  rm -rf /usr/local/lib/autodarts-wifi-portal; echo "  old portal folder removed: /usr/local/lib/autodarts-wifi-portal"
+fi
+
+# --- Autodarts' own automatic updates: refresh the files where they are installed (on/off stays)
+if [ -e "$UH/.local/bin/autodarts-auto-update" ]; then
+  put auto-update/autodarts-auto-update "$UH/.local/bin/autodarts-auto-update" 755 "$U"
+  for f in autodarts-update.service autodarts-update.timer; do
+    if [ -e "$UH/.config/systemd/user/$f" ]; then put "auto-update/$f" "$UH/.config/systemd/user/$f" 644 "$U"; fi
+  done
+  sudo -u "$U" XDG_RUNTIME_DIR="/run/user/$UID_" systemctl --user daemon-reload 2>/dev/null || true
+fi
+
+# --- the updater itself: a daily check, and the install started by the Update buttons
+for f in autodarts-btt-check.service autodarts-btt-check.timer autodarts-btt-install.service; do
+  put "updater/$f" "/etc/systemd/system/$f" 644
+done
+s=/etc/sudoers.d/autodarts-btt-update
+if ! cmp -s updater/sudoers-autodarts-btt "$s"; then
+  install -m 440 updater/sudoers-autodarts-btt "$s.new"
+  if visudo -cqf "$s.new"; then mv -f "$s.new" "$s"; echo "  updated $s"; else echo "  sudoers rule not valid - kept the old one"; fi
+  rm -f "$s.new"
+fi
+install -d -m 755 /etc/autodarts-btt
+
+# --- kernel and boot loader stay at the image's version: the fast start changed how they boot, so a
+#     system update must not replace them (a newer kernel comes with a new image)
+hold=$( { dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'linux-image-*' 'linux-dtb-*' 'linux-u-boot-*' \
+         'armbian-bsp-cli-*' 2>/dev/null || true; } | awk '$1 ~ /^[hi]i/ {print $2}')
+held=$(apt-mark showhold)
+for p in $hold; do
+  if ! printf '%s\n' "$held" | grep -qx "$p"; then apt-mark hold "$p" >/dev/null && echo "  held back: $p"; fi
+done
+
+systemctl daemon-reload
+udevadm control --reload 2>/dev/null || true
+
+# --- boards from before the updater had the scoreboard program in ~/scoreboard: removed only now that
+#     the services start it from $CUR (a scoreboard still running the old files gets restarted anyway)
+for old in scoreboard.py start.py sb fonts boot __pycache__ scoreboard.service scoreboard.py.before-design \
+           setup-console.sh setup-power.sh setup-root.sh setup-sudo.sh; do
+  if [ -e "$UH/scoreboard/$old" ]; then rm -rf "${UH:?}/scoreboard/$old"; echo "  old program file removed: ~/scoreboard/$old"; fi
+done
+systemctl enable autodarts-btt-check.timer >/dev/null 2>&1
+systemctl start autodarts-btt-check.timer
+echo "Done."

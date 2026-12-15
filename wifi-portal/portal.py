@@ -54,10 +54,22 @@ TEST = "--test" in sys.argv                                   # always show the 
 IGNORE_CABLE = TEST or "--ignore-cable" in sys.argv          # act as if no cable is plugged in
 AUTODARTS = "http://127.0.0.1:3180"
 DEFAULT_BOARD_NAME = "BTT Pi"
+# A touchscreen scoreboard on the board touches this file while its Wi-Fi settings are open. Meanwhile the
+# setup Wi-Fi stays closed: while the board is a hotspot it can neither search for networks nor join one.
+SCREEN_HOLD = "/dev/shm/scoreboard-wifi"
+SCREEN_HOLD_FOR = 90
 
 
 def log(msg: str) -> None:
     print(time.strftime("%H:%M:%S"), msg, flush=True)
+
+
+def screen_busy() -> bool:
+    """Someone is setting up the Wi-Fi on the board's touchscreen right now."""
+    try:
+        return not TEST and time.time() - os.path.getmtime(SCREEN_HOLD) < SCREEN_HOLD_FOR
+    except OSError:
+        return False
 
 
 def nmcli(*args, timeout=60) -> subprocess.CompletedProcess:
@@ -648,6 +660,9 @@ def main() -> None:
         if time.monotonic() - offline_since < grace:
             time.sleep(5)
             continue
+        if screen_busy() and not portal.change_wifi:
+            time.sleep(5)  # the touchscreen is choosing a Wi-Fi: let it
+            continue
 
         portal.networks = scan()
         known = set(wifi_profiles().values())
@@ -664,11 +679,14 @@ def main() -> None:
         portal.wake.clear()
         opened = time.monotonic()
         while not portal.wake.wait(10):
+            if screen_busy():
+                break
             idle = time.monotonic() - max(opened, portal.last_seen)
             if not TEST and time.monotonic() - opened >= RECHECK and idle >= IDLE_PAGE:
                 break
         if not portal.wake.is_set():
-            log("Nobody used the setup page - looking for remembered Wi-Fi again")
+            log("The touchscreen is setting up the Wi-Fi - closing the setup Wi-Fi" if screen_busy()
+                else "Nobody used the setup page - looking for remembered Wi-Fi again")
             portal.change_wifi = False
             portal.ap_on = False
             stop_ap()
