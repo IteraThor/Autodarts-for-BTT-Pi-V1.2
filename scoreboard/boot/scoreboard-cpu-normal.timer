@@ -1,0 +1,8 @@
+[Unit]
+Description=Scoreboard: full processor speed during the boot, normal 45 s after it
+
+[Timer]
+OnBootSec=45s
+
+[Install]
+WantedBy=timers.target
