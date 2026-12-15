@@ -62,7 +62,7 @@ t "real update address (no test address)" test ! -e $M/etc/autodarts-btt/source
 t "no update history" sh -c "! ls -A $M/var/lib/autodarts-btt 2>/dev/null | grep -q ."
 t "scoreboard program, fonts and wheel present" sh -c "test -s $SWC/scoreboard/scoreboard.py && ls $SWC/scoreboard/fonts/*.otf && grep -q 'def draw_wheel' $SWC/scoreboard/scoreboard.py"
 t "scoreboard starts through run (Rust, or Python)" grep -q "^ExecStart=/bin/sh /opt/scoreboard-splash/run" $M/etc/systemd/system/scoreboard.service
-t "program chooser present" sh -c "test -x $M/opt/scoreboard-splash/run && sh -n $M/opt/scoreboard-splash/run && grep -q /opt/autodarts-btt/current/scoreboard-rs/scoreboard $M/opt/scoreboard-splash/run"
+t "program chooser present" sh -c "test -x $M/opt/scoreboard-splash/run && sh -n $M/opt/scoreboard-splash/run && grep -q scoreboard-rs/scoreboard $M/opt/scoreboard-splash/run && grep -q /opt/autodarts-btt/current $M/opt/scoreboard-splash/run"
 t "Rust scoreboard present, for the board" sh -c "test -x $SWC/scoreboard-rs/scoreboard && head -c 20 $SWC/scoreboard-rs/scoreboard | od -An -tx1 | tr -d ' \\n' | grep -q '^7f454c46020101.*b700\$'"
 t "Python scoreboard kept as the fallback" test -s $SWC/scoreboard/start.py
 t "scoreboard keeps its settings in ~/scoreboard" grep -q "SCOREBOARD_DATA=$H/scoreboard" $M/etc/systemd/system/scoreboard.service
