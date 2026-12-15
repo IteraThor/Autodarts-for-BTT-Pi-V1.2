@@ -128,7 +128,8 @@ git clone https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2.git && sudo bas
 
 | Folder | What it is |
 |---|---|
-| [`scoreboard/`](scoreboard) | Touchscreen scoreboard for the 7" BTT HDMI7 screen, with the fast-start boot picture |
+| [`scoreboard-rs/`](scoreboard-rs) | Touchscreen scoreboard for the 7" BTT HDMI7 screen (Rust): the one the board runs |
+| [`scoreboard/`](scoreboard) | The same scoreboard in Python (fallback), its fonts, and the fast-start boot pieces |
 | [`wifi-portal/`](wifi-portal) | Setup Wi-Fi, `autodarts.local` sign-in page and the settings page |
 | [`updater/`](updater) | Board software updates from this repository's releases ([how to publish one](updater/RELEASING.md)) |
 | [`auto-update/`](auto-update) | Autodarts update after start-up and every night (on in the image, switch in the settings) |

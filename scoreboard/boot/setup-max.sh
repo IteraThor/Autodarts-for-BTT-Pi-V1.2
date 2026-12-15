@@ -1,5 +1,6 @@
 #!/bin/bash
-# Everything for the fastest start (on top of setup-fast.sh and setup-wifi-fast.sh).
+# Everything for the fastest start (on top of setup-fast.sh and setup-wifi-fast.sh; the packed kernel:
+# setup-kernel-gz.sh).
 # Run with: sudo bash ~/scoreboard/boot/setup-max.sh    Backups end in .before-max
 set -e
 SRC="$(cd "$(dirname "$0")" && pwd)"   # this folder (on the board: /opt/autodarts-btt/current/scoreboard/boot)
@@ -8,16 +9,19 @@ D=/opt/scoreboard-splash
 
 echo "== 1/8  Boot picture straight after Linux starts, files read early ..."
 mkdir -p $D
-cp "$SRC/splash.py" "$SRC/splash.bgr" "$SRC/splash-bar.bgr" "$SRC/splash-bar.txt" "$SRC/show-splash.sh" "$SRC/preload.py" "$SRC/dhcp-delay.sh" $D/
+cp "$SRC/splash.py" "$SRC/splash.bgr" "$SRC/splash-bar.bgr" "$SRC/splash-bar.txt" "$SRC/show-splash.sh" "$SRC/preload.py" "$SRC/dhcp-delay.sh" "$SRC/sd-tidy.py" $D/
 install -m 755 "$SRC/init.sh" $D/init
 install -m 755 "$SRC/screen.sh" $D/screen
-sh -n $D/init && sh -n $D/screen
+install -m 755 "$SRC/adopt.sh" $D/adopt
+install -m 755 "$SRC/run.sh" $D/run
+sh -n $D/init && sh -n $D/screen && sh -n $D/adopt && sh -n $D/run
 [ -x $D/init ] && [ -x /usr/bin/cat ] && [ -e /sbin/init ]
 rm -f $D/wifi-kick.sh
 
 echo "== 2/8  Scoreboard starts at once and reports when it is on the screen (only with a screen at boot) ..."
 cp "$SRC/scoreboard.service" "$SRC/scoreboard-splash.service" \
-   "$SRC/scoreboard-cpu-normal.service" "$SRC/scoreboard-cpu-normal.timer" /etc/systemd/system/
+   "$SRC/scoreboard-cpu-normal.service" "$SRC/scoreboard-cpu-normal.timer" \
+   "$SRC/scoreboard-sd-tidy.service" "$SRC/scoreboard-sd-tidy.timer" /etc/systemd/system/
 # The mode is decided at boot only. Plug-in handling of an earlier version: removed (it never lit the
 # screen, and a loose cable could have stopped the scoreboard during a game).
 rm -f /etc/udev/rules.d/91-scoreboard-screen.rules /etc/systemd/system/scoreboard-screen.service \
@@ -47,6 +51,20 @@ for f in /usr/lib/aarch64-linux-gnu/NetworkManager/*/libnm-device-plugin-{wwan,b
   mkdir -p $d
   dpkg-divert --local --rename --divert "$d/$(basename "$f")" --add "$f" >/dev/null
 done
+# Armbian counts the available system updates (for the login message) at every boot: ~23 s of work
+# right while the board signs in and Autodarts starts. Now 3 minutes later, at low priority. Its file
+# is moved aside (a name with a dot: cron skips it). Undo: rm /etc/cron.d/scoreboard-apt-updates;
+# dpkg-divert --local --rename --remove /etc/cron.d/armbian-updates
+if [ -e /etc/cron.d/armbian-updates ] || [ -e /etc/cron.d/armbian-updates.disabled-by-scoreboard ]; then
+  dpkg-divert --local --rename --divert /etc/cron.d/armbian-updates.disabled-by-scoreboard \
+    --add /etc/cron.d/armbian-updates >/dev/null
+  cat > /etc/cron.d/scoreboard-apt-updates <<'CRON'
+# Armbian's count of available updates (login message), moved by the scoreboard setup (setup-max.sh):
+# at the boot it ran for ~23 s while the board signs in. Now 3 minutes after the boot, at low priority.
+@reboot root sleep 180 && nice -n 19 ionice -c 3 /usr/lib/armbian/armbian-apt-updates
+@daily root nice -n 19 ionice -c 3 /usr/lib/armbian/armbian-apt-updates
+CRON
+fi
 systemctl disable armbian-hardware-monitor.service >/dev/null 2>&1 || true
 systemctl mask systemd-binfmt.service >/dev/null 2>&1 || true
 
@@ -83,6 +101,7 @@ fi
 systemctl daemon-reload
 udevadm control --reload
 systemctl enable scoreboard-cpu-normal.timer >/dev/null
+systemctl enable scoreboard-sd-tidy.timer >/dev/null   # quick start after a power cut
 [ -e /sys/class/net/wlan0 ] && sh $D/dhcp-delay.sh wlan0
 
 echo "== 6/8  Kernel: start script + full processor speed during boot ..."

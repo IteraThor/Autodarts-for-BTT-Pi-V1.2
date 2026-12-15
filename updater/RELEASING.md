@@ -11,10 +11,12 @@ A release is an update when it has these two files under *Assets*:
 ## Steps
 
 1. Test the change on a board.
-2. On the PC, in the repository folder:
+2. On the PC, in the repository folder, build the scoreboard program for the board, then pack:
    ```
+   cd scoreboard-rs && cargo zigbuild --release --target aarch64-unknown-linux-gnu.2.36 && cd ..
    py updater/make-release.py 1.0.1 --notes "What changed, in one line"
    ```
+   (make-release refuses a missing or out-of-date build; tools: see `scoreboard-rs/PLAN.md`.)
    The two files are written to `dist/1.0.1/`. Personal files (sign-ins, last game, logs) are never packed.
 3. On GitHub: *Releases* → *Draft a new release* → tag `v1.0.1` → drag both files from `dist/1.0.1/` into *Assets*
    → leave *Set as the latest release* ticked → *Publish release*.

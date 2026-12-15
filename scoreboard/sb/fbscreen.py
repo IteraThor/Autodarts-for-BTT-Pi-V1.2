@@ -33,6 +33,10 @@ def _sysfs(name: str, default: str = "") -> str:
 
 class FrameBuffer:
     def __init__(self, path: str = "/dev/fb0"):
+        # Started by the boot itself, the system may not have /sys yet: wait for the screen's details
+        until = time.monotonic() + 8
+        while not os.path.exists("/sys/class/graphics/fb0/stride") and time.monotonic() < until:
+            time.sleep(0.02)
         self.w, self.h = (int(v) for v in _sysfs("virtual_size", "1024,600").split(","))
         self.bpp = int(_sysfs("bits_per_pixel", "32"))
         self.stride = int(_sysfs("stride", str(self.w * self.bpp // 8)))
@@ -84,6 +88,16 @@ class FrameBuffer:
             except OSError:
                 continue
 
+    def raw_bytes(self, canvas: pygame.Surface) -> bytes:
+        """The picture in the framebuffer's own byte layout (what /dev/fb0 holds), e.g. to show it at boot."""
+        if canvas.get_size() != (self.w, self.h):
+            canvas = pygame.transform.smoothscale(canvas, (self.w, self.h))
+        out = self.out.copy()
+        out.blit(canvas, (0, 0))
+        data = out.get_buffer().raw
+        row, pitch = self.w * self.bpp // 8, out.get_pitch()
+        return data if pitch == row else b"".join(data[y * pitch:y * pitch + row] for y in range(self.h))
+
     def show(self, canvas: pygame.Surface) -> None:
         if canvas.get_size() != (self.w, self.h):
             canvas = pygame.transform.smoothscale(canvas, (self.w, self.h))
@@ -132,15 +146,18 @@ class Touch(threading.Thread):
 
     def run(self) -> None:
         while True:
+            # the first seconds after power-on the panel is just appearing: look often, later now and then
+            booting = time.clock_gettime(time.CLOCK_BOOTTIME) < 20
             path = _find_touch()
             if not path:
-                time.sleep(2)  # not plugged in (yet)
+                time.sleep(0.1 if booting else 2)  # not plugged in (yet)
                 continue
             try:
                 self._read(path)
             except OSError as e:
-                log.info("Touch %s gone (%s), looking again", path, e)
-            time.sleep(1)
+                if not booting:
+                    log.info("Touch %s gone (%s), looking again", path, e)
+            time.sleep(0.1 if booting else 1)
 
     def _read(self, path: str) -> None:
         fd = os.open(path, os.O_RDONLY)

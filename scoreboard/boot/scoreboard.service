@@ -20,7 +20,14 @@ Environment=HOME=/home/autodarts PYTHONUNBUFFERED=1 SCOREBOARD_DATA=/home/autoda
 # Touchscreen mode only: without a screen at boot (headless board) it is skipped - not failed, not
 # restarted. Decided at boot only: plugging a screen in later does nothing, unplugging does not stop it.
 ExecCondition=/bin/sh /opt/scoreboard-splash/screen
-ExecStart=/usr/bin/python3 /opt/autodarts-btt/current/scoreboard/start.py
+# The boot itself may have started the scoreboard already (init.sh): this takes it over (+ = as root,
+# - = never stops the start)
+ExecStartPre=-+/bin/sh /opt/scoreboard-splash/adopt
+# run: the fast Rust program, or the Python one (see run.sh)
+ExecStart=/bin/sh /opt/scoreboard-splash/run
+# stopped by itself (not by a stop or restart): noted, run.sh switches to Python after 3 in 2 minutes
+ExecStopPost=+/bin/sh -c '[ "$$SERVICE_RESULT" = success ] || cut -d. -f1 /proc/uptime >> /dev/.scoreboard-fails'
+SyslogIdentifier=scoreboard
 Nice=-5
 Restart=always
 RestartSec=3

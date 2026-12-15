@@ -4,3 +4,6 @@ __pycache__/
 *.png
 live-log.txt
 last_game.json
+identity.json
+avatar.img
+start-screen.bgr*

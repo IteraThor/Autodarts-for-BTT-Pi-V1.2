@@ -34,14 +34,18 @@ FILES = [
     ("scoreboard", ["start.py", "scoreboard.py"]),
     ("scoreboard/sb", ["*.py"]),
     ("scoreboard/fonts", ["*.otf", "LICENSE-Inter.txt"]),
-    ("scoreboard/boot", ["init.sh", "screen.sh", "show-splash.sh", "splash.py", "splash.bgr", "splash-bar.bgr",
+    ("scoreboard/boot", ["init.sh", "run.sh", "screen.sh", "adopt.sh", "show-splash.sh", "splash.py", "splash.bgr", "splash-bar.bgr",
                          "splash-bar.txt", "preload.py", "make_preload.py", "dhcp-delay.sh", "boot-times.sh",
                          "scoreboard.service", "scoreboard-splash.service", "scoreboard-cpu-normal.service",
-                         "scoreboard-cpu-normal.timer", "90-scoreboard-dhcp-delay.rules"]),
+                         "scoreboard-cpu-normal.timer", "90-scoreboard-dhcp-delay.rules",
+                         "sd-tidy.py", "scoreboard-sd-tidy.service", "scoreboard-sd-tidy.timer"]),
     ("wifi-portal", ["portal.py", "maintenance.py", "autodarts-wifi-portal.service"]),
     ("auto-update", ["autodarts-auto-update", "autodarts-update.service", "autodarts-update.timer", "install.sh"]),
 ]
-RUNNABLE = re.compile(r"(\.sh|autodarts-auto-update|autodarts-btt-update\.py)$")
+RUNNABLE = re.compile(r"(\.sh|autodarts-auto-update|autodarts-btt-update\.py|^scoreboard-rs/scoreboard)$")
+# The Rust scoreboard, built for the board (64-bit ARM Linux) - see scoreboard-rs/PLAN.md:
+#   cd scoreboard-rs && cargo zigbuild --release --target aarch64-unknown-linux-gnu.2.36
+RUST = os.path.join(ROOT, "scoreboard-rs", "target", "aarch64-unknown-linux-gnu", "release", "scoreboard")
 BINARY = (".bgr", ".otf", ".png", ".jpg")
 NEVER = re.compile(r"(secrets|last_game|live-log|config\.json|\.log$|__pycache__)")
 
@@ -56,10 +60,28 @@ def collect() -> list:
             if not found:
                 sys.exit(f"missing: {folder}/{pat}")
             out += [(f"{folder}/{os.path.basename(p)}", p) for p in found]
+    out.append(("scoreboard-rs/scoreboard", rust_program()))
     for name, _ in out:
         if NEVER.search(name):
             sys.exit(f"refusing to pack a personal or generated file: {name}")
     return out
+
+
+def rust_program() -> str:
+    """The built Rust scoreboard; refuses one older than its source (forgot to build)."""
+    if not os.path.isfile(RUST):
+        sys.exit(f"missing the Rust scoreboard: build it first (see scoreboard-rs/PLAN.md)\n  {RUST}")
+    with open(RUST, "rb") as f:
+        head = f.read(20)
+    if head[:4] != b"\x7fELF" or head[4] != 2 or int.from_bytes(head[18:20], "little") != 183:
+        sys.exit("scoreboard-rs: the built program is not for the board (64-bit ARM Linux)")
+    import glob
+    rs = os.path.join(ROOT, "scoreboard-rs")
+    sources = glob.glob(os.path.join(rs, "src", "*.rs")) + [os.path.join(rs, "Cargo.toml"), os.path.join(rs, "Cargo.lock")]
+    newer = [s for s in sources if os.path.getmtime(s) > os.path.getmtime(RUST)]
+    if newer:
+        sys.exit(f"the Rust scoreboard is older than {os.path.relpath(newer[0], ROOT)}: build it again")
+    return RUST
 
 
 def add(tar: tarfile.TarFile, name: str, data: bytes, mode: int, when: int) -> None:
@@ -101,7 +123,7 @@ def main() -> None:
                     info.type, info.mode, info.mtime, info.uid, info.gid = tarfile.DIRTYPE, 0o755, when, 0, 0
                     tar.addfile(info)
             data = open(src, "rb").read()
-            if not arc.endswith(BINARY):
+            if not arc.endswith(BINARY) and arc != "scoreboard-rs/scoreboard":
                 data = data.replace(b"\r\n", b"\n")   # Linux line ends, whatever this computer uses
                 if b"\r" in data:
                     sys.exit(f"stray carriage return in {arc}")

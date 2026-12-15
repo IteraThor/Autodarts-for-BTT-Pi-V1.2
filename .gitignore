@@ -1,6 +1,9 @@
 # Personal files of a running scoreboard (sign-in, last game, logs) - never uploaded
 scoreboard/secrets.json*
 scoreboard/last_game.json
+scoreboard/identity.json
+scoreboard/avatar.img
+scoreboard/start-screen.bgr*
 scoreboard/config.json
 scoreboard/live-log.txt
 scoreboard/*.log
@@ -8,3 +11,4 @@ scoreboard/*.log
 __pycache__/
 *.pyc
 dist/
+scoreboard-rs/target/

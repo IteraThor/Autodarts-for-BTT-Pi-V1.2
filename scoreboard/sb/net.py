@@ -11,7 +11,7 @@ import threading
 import time
 from typing import Any, Dict, Optional
 
-from . import segments
+from . import clock, segments
 
 # aiohttp and websockets are loaded by the background thread (_main), not here: they take seconds to
 # load on the Pi at boot, and the screen should not wait for them.
@@ -68,7 +68,7 @@ class Shared:
             self.bump()
 
     def say(self, text: str, ok: bool = True) -> None:
-        self.set(toast=(text, ok, time.time()))
+        self.set(toast=(text, ok, clock.now()))
 
 
 def _local_ips() -> set:
@@ -369,10 +369,10 @@ class AutodartsLink:
                    login={"link": link, "code": code.get("user_code", ""),
                           "short": code.get("verification_uri", link)})
         interval = max(2, int(code.get("interval", 5)))
-        deadline = time.time() + int(code.get("expires_in", 600))
+        deadline = clock.now() + int(code.get("expires_in", 600))
         body = {"client_id": DEVICE_CLIENT, "device_code": code.get("device_code"),
                 "grant_type": "urn:ietf:params:oauth:grant-type:device_code"}
-        while time.time() < deadline:
+        while clock.now() < deadline:
             try:  # wait for the next check - or stop early when the password sign-in got in
                 await asyncio.wait_for(self._wake.wait(), interval)
             except asyncio.TimeoutError:
@@ -556,7 +556,7 @@ class AutodartsLink:
         with self.s.lock:
             finished = bool(self.s.match and self.s.match.get("finished"))
             if finished:
-                self.s.match_ended_at = time.time()  # the UI keeps the result up for a while
+                self.s.match_ended_at = clock.now()  # the UI keeps the result up for a while
             else:
                 self.s.match = None
             self.s.match_id = None

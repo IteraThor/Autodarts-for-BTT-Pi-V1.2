@@ -211,7 +211,8 @@ def try_connect(ssid: str, password: str, networks: list) -> bool:
     if password:
         sec = (seen or {}).get("security", "")
         wpa3_only = ("SAE" in sec or "WPA3" in sec) and "WPA2" not in sec and "WPA1" not in sec
-        args += ["wifi-sec.key-mgmt", "sae" if wpa3_only else "wpa-psk", "wifi-sec.psk", password]
+        args += ["wifi-sec.key-mgmt", "sae" if wpa3_only else "wpa-psk", "wifi-sec.psk", password,
+                 "wifi-sec.wps-method", "disabled"]  # no router push-button try at every start: a second sooner
     r = nmcli(*args)
     if r.returncode != 0:
         log(f"Could not save '{ssid}': {(r.stderr or r.stdout).strip()}")

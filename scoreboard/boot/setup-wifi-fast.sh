@@ -39,8 +39,9 @@ cat > /etc/NetworkManager/conf.d/zz-30-scoreboard-no-ethernet.conf <<'CONF'
 unmanaged-devices=interface-name:eth0
 CONF
 
-echo "== 5/5  Wi-Fi: no extra address check after DHCP ..."
+echo "== 5/5  Wi-Fi: no extra address check after DHCP, no router push-button (WPS) try ..."
 for c in $(nmcli -t -f UUID,TYPE c show | awk -F: '$2=="802-11-wireless"{print $1}'); do
   nmcli c modify "$c" ipv4.dad-timeout 0 && echo "   $(nmcli -g connection.id c show "$c")"
+  [ -n "$(nmcli -g 802-11-wireless-security.key-mgmt c show "$c")" ] && nmcli c modify "$c" 802-11-wireless-security.wps-method disabled
 done
 echo "Done."
