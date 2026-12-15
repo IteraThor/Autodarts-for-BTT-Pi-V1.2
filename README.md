@@ -4,6 +4,11 @@ Run your [Autodarts](https://autodarts.io) board on a **BIGTREETECH Pi V1.2**. F
 
 ![Download, flash, plug in, Wi-Fi from your phone, sign in, play](assets/steps.svg)
 
+> [!TIP]
+> **Got a 7" BTT touchscreen?** The board turns it into a scoreboard by itself: big scores, start matches, fix darts with one finger. [See what it does](BTT-Touchscreen.md)
+
+<img src="assets/touchscreen/match.png" width="480" alt="Touchscreen scoreboard during a match">
+
 ## Parts list
 
 | Part | Notes |
@@ -11,6 +16,7 @@ Run your [Autodarts](https://autodarts.io) board on a **BIGTREETECH Pi V1.2**. F
 | **BTT Pi V1.2** | [AliExpress shop 1](https://s.click.aliexpress.com/e/_c3LlqelT) · [AliExpress shop 2](https://s.click.aliexpress.com/e/_c2JK1asZ) (affiliate links: they support this project at no extra cost to you) |
 | **microSD card** | 16 GB or more |
 | **Power supply** | 12 V **or** USB-C 5 V 3 A, see below |
+| **7" BTT HDMI7 touchscreen** | Optional: [touchscreen scoreboard](BTT-Touchscreen.md) |
 | Cameras, mounting, LED strip | *to be added* |
 
 You also need Wi-Fi (2.4 GHz) or a network cable, a phone, and a computer with an SD card reader.
