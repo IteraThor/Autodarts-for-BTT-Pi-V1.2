@@ -18,11 +18,7 @@ Add a **7" BTT HDMI7 touchscreen** to your board and it becomes a scoreboard rig
 
 ## What you need
 
-| Part | Notes |
-|---|---|
-| **BTT HDMI7** | 7" touchscreen, 1024 × 600 |
-| **HDMI cable** | For the picture |
-| **USB cable** | For touch |
+Just the **BTT HDMI7** (7" touchscreen, 1024 × 600). The HDMI cable (picture) and USB cable (touch) come with it.
 
 Plug the screen in **before** you plug in the board's power: the board checks for a screen when it starts. Everything is already on the [board image](README.md#1--download), nothing to install.
 
