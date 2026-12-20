@@ -1,0 +1,14 @@
+[Unit]
+Description=Scoreboard boot picture with loading bar
+DefaultDependencies=no
+Before=sysinit.target
+
+[Service]
+Type=simple
+ExecCondition=/bin/sh /opt/scoreboard-splash/screen
+ExecStartPre=/bin/sh /opt/scoreboard-splash/show-splash.sh
+ExecStart=/usr/bin/python3 /opt/scoreboard-splash/splash.py
+Nice=-5
+
+[Install]
+WantedBy=sysinit.target

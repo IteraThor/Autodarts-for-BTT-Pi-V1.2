@@ -1,0 +1,8 @@
+[Unit]
+Description=Update Autodarts to the latest release
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/autodarts-auto-update
+Nice=10

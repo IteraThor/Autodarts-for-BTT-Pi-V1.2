@@ -1,0 +1,9 @@
+[Unit]
+Description=Board software: is a newer version out? (shows "update available", installs nothing)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/autodarts-btt/current/updater/autodarts-btt-update.py check
+Nice=10
+TimeoutStartSec=2min
