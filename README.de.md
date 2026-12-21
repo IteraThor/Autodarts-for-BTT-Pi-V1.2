@@ -19,6 +19,7 @@
 <p align="center">
   <a href="#1--herunterladen"><b>Einrichten</b></a> ·
   <a href="#teileliste"><b>Teile</b></a> ·
+  <a href="AUTOGLOW.de.md"><b>LED-Licht</b></a> ·
   <a href="BTT-Touchscreen.de.md"><b>Touchscreen</b></a> ·
   <a href="#board-einstellungen"><b>Einstellungen</b></a> ·
   <a href="#hilfe"><b>Hilfe</b></a>
@@ -29,7 +30,7 @@
 Ursprünglich für 3D-Drucker entwickelt, heute ein richtig gutes Autodarts-Gerät:
 
 - **12-V-Eingang:** ein einziges Netzteil für dein Licht und das Autodarts-Gehirn
-- **WLED-Nutzer?** Kein ESP32 nötig: Die GPIO-Pins steuern deinen LED-Streifen direkt. Nimm die 12-V-Version des WS281x, dann läuft er am selben Netzteil
+- **WLED-Nutzer?** Kein ESP32 nötig: Die GPIO-Pins steuern deinen LED-Streifen direkt mit [AutoGlow Lite](AUTOGLOW.de.md), vorinstalliert auf dem Image. Nimm die 12-V-Version des WS281x, dann läuft er am selben Netzteil
 - **Rund 50 €:** spar noch mehr, denn du brauchst kein zusätzliches Netzteil und keinen USB-Verteiler
 - **Einschalten und spielen:** in unter 20 Sekunden bereit. Mit dem optionalen Touchscreen ist das Scoreboard schon nach etwa 6 Sekunden da
 
@@ -42,6 +43,7 @@ Ursprünglich für 3D-Drucker entwickelt, heute ein richtig gutes Autodarts-Ger�
 | **BTT Pi V1.2** | [AliExpress-Shop 1](https://s.click.aliexpress.com/e/_c3LlqelT) · [AliExpress-Shop 2](https://s.click.aliexpress.com/e/_c2JK1asZ) |
 | **microSD-Karte** | 16 GB oder mehr |
 | **Netzteil** | 12 V **oder** USB-C, siehe [welches Netzteil](#welches-netzteil) |
+| **12-V-LED-Streifen WS281x** | Optional: [AutoGlow Lite](AUTOGLOW.de.md) |
 | **7"-Touchscreen BTT HDMI7** | Optional: [Touchscreen-Scoreboard](BTT-Touchscreen.de.md) |
 
 Außerdem brauchst du WLAN (2,4 GHz) oder ein Netzwerkkabel, ein Handy und einen Computer mit SD-Kartenleser.
@@ -139,7 +141,7 @@ Alles Weitere findest du auf **`http://autodarts.local/settings`** (oder über *
 | Bereich | Was du tun kannst |
 |---|---|
 | **Autodarts** | Jetzt aktualisieren · automatische Updates an/aus · beliebige Stable- oder Beta-Version installieren · neu starten · Kamerastatus, Auflösung und automatische Kameraprüfung |
-| **LED lighting** (LED-Licht) | An/aus, LED-Einstellungen, Verknüpfung mit deinem Autodarts-Konto |
+| **LED lighting** (LED-Licht) | An/aus, LED-Einstellungen, Verknüpfung mit deinem Autodarts-Konto ([AutoGlow-Lite-Anleitung](AUTOGLOW.de.md)) |
 | **Time** (Uhrzeit) | Uhr und Zeitzone des Boards mit dem Handy abgleichen |
 | **Network** (Netzwerk) | Gespeicherte WLANs · mit einem anderen WLAN verbinden |
 | **System** | Temperatur, Arbeitsspeicher, Speicherplatz · System aktualisieren · neu starten · ausschalten |

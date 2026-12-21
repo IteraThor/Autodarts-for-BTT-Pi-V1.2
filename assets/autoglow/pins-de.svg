@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 300" width="1040" height="300" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1040" height="300" rx="16" fill="#0b1428"/>
+  <text x="30" y="36" font-size="16" font-weight="700" fill="#3b82f6">40-Pin-Leiste, von oben gesehen</text>
+  <text x="1010" y="36" text-anchor="end" font-size="13" fill="#9ca3af">Pin 1 hat das eckige Lötauge</text>
+  <!-- orientation -->
+  <text x="62" y="146" text-anchor="middle" font-size="13" font-weight="600" fill="#9ca3af">USB</text>
+  <text x="62" y="164" text-anchor="middle" font-size="13" fill="#9ca3af">Seite</text>
+  <text x="975" y="146" text-anchor="middle" font-size="13" font-weight="600" fill="#9ca3af">POWER IN</text>
+  <text x="975" y="164" text-anchor="middle" font-size="13" fill="#9ca3af">Seite</text>
+  <!-- header body -->
+  <rect x="115" y="100" width="810" height="100" rx="8" fill="#16233f" stroke="#2b3f68" stroke-width="2"/>
+  <g fill="#4b5563">
+    <!-- top row: odd pins 39 ... 3 (x = 900 - 40c) -->
+    <circle cx="140" cy="128" r="10"/><circle cx="180" cy="128" r="10"/><circle cx="220" cy="128" r="10"/><circle cx="260" cy="128" r="10"/>
+    <circle cx="300" cy="128" r="10"/><circle cx="340" cy="128" r="10"/><circle cx="380" cy="128" r="10"/><circle cx="420" cy="128" r="10"/>
+    <circle cx="460" cy="128" r="10"/><circle cx="500" cy="128" r="10"/><circle cx="580" cy="128" r="10"/><circle cx="620" cy="128" r="10"/>
+    <circle cx="660" cy="128" r="10"/><circle cx="700" cy="128" r="10"/><circle cx="740" cy="128" r="10"/><circle cx="780" cy="128" r="10"/>
+    <circle cx="820" cy="128" r="10"/><circle cx="860" cy="128" r="10"/>
+    <!-- bottom row: even pins -->
+    <circle cx="140" cy="172" r="10"/><circle cx="180" cy="172" r="10"/><circle cx="220" cy="172" r="10"/><circle cx="260" cy="172" r="10"/>
+    <circle cx="300" cy="172" r="10"/><circle cx="340" cy="172" r="10"/><circle cx="380" cy="172" r="10"/><circle cx="420" cy="172" r="10"/>
+    <circle cx="460" cy="172" r="10"/><circle cx="500" cy="172" r="10"/><circle cx="580" cy="172" r="10"/><circle cx="620" cy="172" r="10"/>
+    <circle cx="660" cy="172" r="10"/><circle cx="700" cy="172" r="10"/><circle cx="740" cy="172" r="10"/><circle cx="780" cy="172" r="10"/>
+    <circle cx="820" cy="172" r="10"/><circle cx="860" cy="172" r="10"/><circle cx="900" cy="172" r="10"/>
+  </g>
+  <!-- pin 1 square -->
+  <rect x="890" y="118" width="20" height="20" rx="2" fill="#4b5563" stroke="#f9fafb" stroke-width="2"/>
+  <!-- pin 19 data, pin 20 GND -->
+  <circle cx="540" cy="128" r="12" fill="#22c55e"/>
+  <circle cx="540" cy="172" r="10" fill="#4b5563"/>
+  <!-- numbers -->
+  <g font-size="11" fill="#9ca3af" text-anchor="middle">
+    <text x="900" y="92">1</text><text x="860" y="92">3</text><text x="820" y="92">5</text><text x="780" y="92">7</text>
+    <text x="740" y="92">9</text><text x="700" y="92">11</text><text x="660" y="92">13</text><text x="620" y="92">15</text><text x="580" y="92">17</text>
+    <text x="500" y="92">21</text><text x="140" y="92">39</text>
+    <text x="900" y="216">2</text><text x="860" y="216">4</text><text x="820" y="216">6</text><text x="780" y="216">8</text>
+    <text x="740" y="216">10</text><text x="700" y="216">12</text><text x="660" y="216">14</text><text x="620" y="216">16</text><text x="580" y="216">18</text>
+    <text x="500" y="216">22</text><text x="140" y="216">40</text>
+  </g>
+  <text x="540" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#22c55e">19</text>
+  <text x="540" y="216" text-anchor="middle" font-size="11" fill="#9ca3af">20</text>
+  <!-- callouts -->
+  <path d="M540 70 V54" stroke="#22c55e" stroke-width="2"/>
+  <rect x="420" y="22" width="240" height="32" rx="8" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+  <text x="540" y="43" text-anchor="middle" font-size="14" font-weight="700" fill="#f9fafb">Pin 19 · DATA zum Streifen</text>
+  <text x="540" y="262" text-anchor="middle" font-size="13" fill="#9ca3af">Pin 19 ist der 10. Pin in der Reihe von Pin 1</text>
+</svg>

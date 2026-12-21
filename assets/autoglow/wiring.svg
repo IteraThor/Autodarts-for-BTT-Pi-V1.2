@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 480" width="1040" height="480" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1040" height="480" rx="16" fill="#0b1428"/>
+  <text x="30" y="36" font-size="16" font-weight="700" fill="#3b82f6">Wiring: strip power in parallel on the board's terminal</text>
+
+  <!-- BTT Pi -->
+  <rect x="300" y="90" width="420" height="240" rx="14" fill="#111827" stroke="#22c55e" stroke-width="2"/>
+  <text x="500" y="230" text-anchor="middle" font-size="20" font-weight="700" fill="#f9fafb">BTT Pi V1.2</text>
+  <text x="500" y="254" text-anchor="middle" font-size="13" fill="#9ca3af">seen from above</text>
+  <rect x="300" y="170" width="36" height="110" rx="4" fill="#1f2937"/>
+  <text x="318" y="229" text-anchor="middle" font-size="11" fill="#9ca3af" transform="rotate(-90 318 229)">USB</text>
+  <!-- header: pin 1 at x=682, spacing 16, pin 19 at x=538 -->
+  <rect x="368" y="100" width="324" height="44" rx="5" fill="#16233f" stroke="#2b3f68"/>
+  <g fill="#4b5563">
+    <circle cx="378" cy="112" r="4"/><circle cx="394" cy="112" r="4"/><circle cx="410" cy="112" r="4"/><circle cx="426" cy="112" r="4"/><circle cx="442" cy="112" r="4"/>
+    <circle cx="458" cy="112" r="4"/><circle cx="474" cy="112" r="4"/><circle cx="490" cy="112" r="4"/><circle cx="506" cy="112" r="4"/><circle cx="522" cy="112" r="4"/>
+    <circle cx="554" cy="112" r="4"/><circle cx="570" cy="112" r="4"/><circle cx="586" cy="112" r="4"/><circle cx="602" cy="112" r="4"/><circle cx="618" cy="112" r="4"/>
+    <circle cx="634" cy="112" r="4"/><circle cx="650" cy="112" r="4"/><circle cx="666" cy="112" r="4"/>
+    <circle cx="378" cy="132" r="4"/><circle cx="394" cy="132" r="4"/><circle cx="410" cy="132" r="4"/><circle cx="426" cy="132" r="4"/><circle cx="442" cy="132" r="4"/>
+    <circle cx="458" cy="132" r="4"/><circle cx="474" cy="132" r="4"/><circle cx="490" cy="132" r="4"/><circle cx="506" cy="132" r="4"/><circle cx="522" cy="132" r="4"/>
+    <circle cx="538" cy="132" r="4"/><circle cx="554" cy="132" r="4"/><circle cx="570" cy="132" r="4"/><circle cx="586" cy="132" r="4"/><circle cx="602" cy="132" r="4"/>
+    <circle cx="618" cy="132" r="4"/><circle cx="634" cy="132" r="4"/><circle cx="650" cy="132" r="4"/><circle cx="666" cy="132" r="4"/><circle cx="682" cy="132" r="4"/>
+  </g>
+  <rect x="677" y="107" width="10" height="10" rx="1" fill="#4b5563" stroke="#f9fafb" stroke-width="1.5"/>
+  <text x="682" y="158" text-anchor="middle" font-size="10" fill="#9ca3af">pin 1</text>
+  <circle cx="538" cy="112" r="6" fill="#22c55e"/>
+  <text x="538" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#22c55e">19</text>
+
+  <!-- POWER IN terminal -->
+  <rect x="682" y="176" width="38" height="84" rx="4" fill="#1f2937" stroke="#facc15" stroke-width="2"/>
+  <circle cx="701" cy="198" r="9" fill="#4b5563"/><circle cx="701" cy="238" r="9" fill="#4b5563"/>
+  <text x="670" y="202" text-anchor="end" font-size="12" font-weight="700" fill="#ef4444">12 V</text>
+  <text x="670" y="242" text-anchor="end" font-size="12" font-weight="700" fill="#9ca3af">GND</text>
+  <text x="701" y="280" text-anchor="middle" font-size="11" fill="#9ca3af">POWER IN</text>
+
+  <!-- supply -->
+  <rect x="860" y="170" width="150" height="96" rx="10" fill="#16233f" stroke="#facc15" stroke-width="2"/>
+  <text x="935" y="208" text-anchor="middle" font-size="15" font-weight="600" fill="#f9fafb">12 V power</text>
+  <text x="935" y="230" text-anchor="middle" font-size="15" font-weight="600" fill="#f9fafb">supply</text>
+  <text x="935" y="250" text-anchor="middle" font-size="12" fill="#9ca3af">5 A or more</text>
+
+  <!-- supply to terminal -->
+  <path d="M860 194 H706" stroke="#ef4444" stroke-width="4" fill="none"/>
+  <path d="M860 234 H706" stroke="#9ca3af" stroke-width="4" fill="none"/>
+
+  <!-- LED strip -->
+  <rect x="80" y="390" width="680" height="36" rx="6" fill="#16233f" stroke="#2b3f68" stroke-width="2"/>
+  <g fill="#facc15">
+    <circle cx="110" cy="408" r="6"/><circle cx="160" cy="408" r="6"/><circle cx="210" cy="408" r="6"/><circle cx="260" cy="408" r="6"/>
+    <circle cx="310" cy="408" r="6"/><circle cx="360" cy="408" r="6"/><circle cx="410" cy="408" r="6"/><circle cx="460" cy="408" r="6"/>
+    <circle cx="510" cy="408" r="6"/><circle cx="560" cy="408" r="6"/><circle cx="610" cy="408" r="6"/><circle cx="660" cy="408" r="6"/>
+  </g>
+  <g fill="#9ca3af"><path d="M140 404 l-8 4 l8 4z"/><path d="M340 404 l-8 4 l8 4z"/><path d="M540 404 l-8 4 l8 4z"/></g>
+  <text x="420" y="378" text-anchor="middle" font-size="14" font-weight="600" fill="#f9fafb">WS281x LED strip (12 V)</text>
+  <rect x="728" y="392" width="30" height="32" rx="3" fill="#1f2937" stroke="#facc15" stroke-width="1.5"/>
+  <text x="743" y="412" text-anchor="middle" font-size="9" font-weight="700" fill="#facc15">IN</text>
+
+  <!-- strip 12 V and GND into the same screws -->
+  <path d="M820 250 V218" stroke="#0b1428" stroke-width="12" fill="none"/>
+  <path d="M758 418 H820 V202 H706" stroke="#ef4444" stroke-width="4" fill="none"/>
+  <path d="M758 398 H800 V242 H706" stroke="#9ca3af" stroke-width="4" fill="none"/>
+  <text x="830" y="330" font-size="13" font-weight="700" fill="#ef4444">strip 12 V</text>
+  <text x="830" y="348" font-size="13" font-weight="700" fill="#9ca3af">strip GND</text>
+  <text x="830" y="372" font-size="12" fill="#9ca3af">same screws as the supply,</text>
+  <text x="830" y="388" font-size="12" fill="#9ca3af">two wires in each</text>
+
+  <!-- DATA: strip IN to pin 19 -->
+  <path d="M743 424 V452 H40 V64 H538 V106" stroke="#22c55e" stroke-width="4" fill="none"/>
+  <rect x="120" y="50" width="150" height="26" rx="6" fill="#0b1428"/>
+  <text x="195" y="68" text-anchor="middle" font-size="14" font-weight="700" fill="#22c55e">DATA → pin 19</text>
+</svg>

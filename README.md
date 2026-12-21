@@ -19,6 +19,7 @@
 <p align="center">
   <a href="#1--download"><b>Set it up</b></a> ·
   <a href="#parts-list"><b>Parts</b></a> ·
+  <a href="AUTOGLOW.md"><b>LED lighting</b></a> ·
   <a href="BTT-Touchscreen.md"><b>Touchscreen</b></a> ·
   <a href="#board-settings"><b>Settings</b></a> ·
   <a href="#help"><b>Help</b></a>
@@ -29,7 +30,7 @@
 Originally developed for 3D printers, now a really good Autodarts device:
 
 - **12 V power input:** a single power supply for your lights and the Autodarts brain
-- **WLED user?** No ESP32 needed: the GPIO pins control your LED strip directly. Get the 12 V version of the WS281x, and it runs on the same power supply
+- **WLED user?** No ESP32 needed: the GPIO pins control your LED strip directly with [AutoGlow Lite](AUTOGLOW.md), preinstalled on the image. Get the 12 V version of the WS281x, and it runs on the same power supply
 - **Around €50:** save even more, with no extra power adapter and no USB splitter to buy
 - **Boots straight into play:** ready in under 20 seconds after power-on. With the optional touchscreen, the scoreboard shows up after about 6 seconds
 
@@ -42,6 +43,7 @@ Originally developed for 3D printers, now a really good Autodarts device:
 | **BTT Pi V1.2** | [AliExpress shop 1](https://s.click.aliexpress.com/e/_c3LlqelT) · [AliExpress shop 2](https://s.click.aliexpress.com/e/_c2JK1asZ) |
 | **microSD card** | 16 GB or more |
 | **Power supply** | 12 V **or** USB-C, see [which one](#which-power-supply) |
+| **12 V WS281x LED strip** | Optional: [AutoGlow Lite](AUTOGLOW.md) |
 | **7" BTT HDMI7 touchscreen** | Optional: [touchscreen scoreboard](BTT-Touchscreen.md) |
 
 You also need Wi-Fi (2.4 GHz) or a network cable, a phone, and a computer with an SD card reader.
@@ -136,7 +138,7 @@ Everything else is on **`http://autodarts.local/settings`** (or tap *Board setti
 | Section | What you can do |
 |---|---|
 | **Autodarts** | Update now · automatic updates on/off · install any stable or beta version · restart · camera status, resolution and automatic camera check |
-| **LED lighting** | On/off, LED settings, link to your Autodarts account |
+| **LED lighting** | On/off, LED settings, link to your Autodarts account ([AutoGlow Lite manual](AUTOGLOW.md)) |
 | **Time** | Sync the board's clock and time zone with your phone |
 | **Network** | Saved Wi-Fi networks · connect to a different Wi-Fi |
 | **System** | Temperature, memory, storage · update the system · restart · shut down |
