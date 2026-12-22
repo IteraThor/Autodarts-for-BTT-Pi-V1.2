@@ -33,6 +33,7 @@ CURRENT = BASE + "/current"
 ETC = "/etc/autodarts-btt"
 SOURCE_FILE = ETC + "/source"        # only for testing: another address than GitHub
 IMAGE_FILE = ETC + "/image"          # date of the SD card image this board started from
+SETUP_FILE = ETC + "/setup"          # "script <board>": set up by setup-autodarts.sh, not from an image
 STATE_DIR = "/var/lib/autodarts-btt"
 STATE = STATE_DIR + "/update.json"   # what the buttons show (readable by everyone)
 LOCK = "/run/autodarts-btt-update.lock"
@@ -65,6 +66,12 @@ def current_version() -> str:
 def image_date() -> str:
     d = read(IMAGE_FILE)
     return d if DATE_RE.match(d) else ""
+
+
+def from_script() -> bool:
+    """Set up by setup-autodarts.sh (BTT or Raspberry Pi) instead of our SD card image: no fast-boot
+    pieces, so min_image (what a newer image brings) does not apply."""
+    return read(SETUP_FILE).startswith("script") and not image_date()
 
 
 def load_state() -> dict:
@@ -120,7 +127,7 @@ def check(src: str = "") -> dict:
     except (OSError, ValueError) as e:
         return save_state(checked=time.time(), error=f"Could not check ({e}).")
     newer = vkey(ver) > vkey(cur)
-    fits = not min_image or (image_date() or "0000-00-00") >= min_image
+    fits = not min_image or from_script() or (image_date() or "0000-00-00") >= min_image
     return save_state(checked=time.time(), latest=ver, notes=str(info.get("notes", ""))[:300], min_image=min_image,
                       available=newer and fits, needs_image=newer and not fits, error="", note="", release=info)
 

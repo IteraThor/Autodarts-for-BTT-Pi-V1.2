@@ -6,7 +6,18 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 CUR=/opt/autodarts-btt/current
-U=autodarts
+# the user Autodarts runs as: "autodarts" on the image; on a board set up with setup-autodarts.sh
+# (BTT or Raspberry Pi) whoever ran it
+board_user() {
+  local p
+  for p in /home/*/.local/share/autodarts/autodarts /home/*/.config/systemd/user/autodarts.service; do
+    if [ -e "$p" ]; then stat -c %U "$p"; return; fi
+  done
+  if getent passwd autodarts >/dev/null; then echo autodarts; return; fi
+  getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $6 ~ /^\/home\// {print $1; exit}'
+}
+U=$(board_user)
+[ -n "$U" ] || { echo "No user for Autodarts found"; exit 1; }
 UH=$(getent passwd "$U" | cut -d: -f6)
 UID_=$(id -u "$U")
 SPLASH=/opt/scoreboard-splash
@@ -90,17 +101,24 @@ for f in autodarts-btt-check.service autodarts-btt-check.timer autodarts-btt-ins
   put "updater/$f" "/etc/systemd/system/$f" 644
 done
 s=/etc/sudoers.d/autodarts-btt-update
-if ! cmp -s updater/sudoers-autodarts-btt "$s"; then
-  install -m 440 updater/sudoers-autodarts-btt "$s.new"
+rule=$(mktemp)
+sed "s/^autodarts /$U /" updater/sudoers-autodarts-btt > "$rule"   # the rule names the board's user
+if ! cmp -s "$rule" "$s"; then
+  install -m 440 "$rule" "$s.new"
   if visudo -cqf "$s.new"; then mv -f "$s.new" "$s"; echo "  updated $s"; else echo "  sudoers rule not valid - kept the old one"; fi
   rm -f "$s.new"
 fi
+rm -f "$rule"
 install -d -m 755 /etc/autodarts-btt
 
 # --- kernel and boot loader stay at the image's version: the fast start changed how they boot, so a
-#     system update must not replace them (a newer kernel comes with a new image)
-hold=$( { dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'linux-image-*' 'linux-dtb-*' 'linux-u-boot-*' \
-         'armbian-bsp-cli-*' 2>/dev/null || true; } | awk '$1 ~ /^[hi]i/ {print $2}')
+#     system update must not replace them (a newer kernel comes with a new image). Only on boards with the
+#     fast start ($SPLASH): a Raspberry Pi, or a board set up with the script, keeps normal kernel updates.
+hold=""
+if [ -d "$SPLASH" ]; then
+  hold=$( { dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'linux-image-*' 'linux-dtb-*' 'linux-u-boot-*' \
+           'armbian-bsp-cli-*' 2>/dev/null || true; } | awk '$1 ~ /^[hi]i/ {print $2}')
+fi
 held=$(apt-mark showhold)
 for p in $hold; do
   if ! printf '%s\n' "$held" | grep -qx "$p"; then apt-mark hold "$p" >/dev/null && echo "  held back: $p"; fi
