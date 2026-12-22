@@ -53,7 +53,18 @@ IDLE_PAGE = 120      # ...but not while someone used the page in the last 2 minu
 TEST = "--test" in sys.argv                                   # always show the setup page
 IGNORE_CABLE = TEST or "--ignore-cable" in sys.argv          # act as if no cable is plugged in
 AUTODARTS = "http://127.0.0.1:3180"
-DEFAULT_BOARD_NAME = "BTT Pi"
+def _default_board_name() -> str:
+    """Suggested name for a new Autodarts board: "Raspberry Pi 5" on a Pi, else "BTT Pi"."""
+    try:
+        with open("/proc/device-tree/model", encoding="utf-8", errors="replace") as f:
+            model = f.read().strip("\x00 \n")
+    except OSError:
+        return "BTT Pi"
+    m = re.match(r"Raspberry Pi (\d+)", model)
+    return f"Raspberry Pi {m.group(1)}" if m else "BTT Pi"
+
+
+DEFAULT_BOARD_NAME = _default_board_name()
 # A touchscreen scoreboard on the board touches this file while its Wi-Fi settings are open. Meanwhile the
 # setup Wi-Fi stays closed: while the board is a hotspot it can neither search for networks nor join one.
 SCREEN_HOLD = "/dev/shm/scoreboard-wifi"

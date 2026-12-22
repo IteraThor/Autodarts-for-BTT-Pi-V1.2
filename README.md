@@ -165,12 +165,13 @@ Everything else is on **`http://autodarts.local/settings`** (or tap *Board setti
 
 **SSH** is off by default. Turn it on under Settings → Remote access (you choose the password), or put an empty file named `ssh` on the SD card's **BOOT** drive before starting the board. User: `autodarts`, default password `autodarts`. Please change it.
 
-**Building your own board without the image:** flash BTT's `CB1_Debian13_minimal` image from [BTT's release page](https://github.com/bigtreetech/CB1/releases), create a user on first login, then:
+**Building your own board without the image:** flash BTT's `CB1_Debian13_minimal` image from [BTT's release page](https://github.com/bigtreetech/CB1/releases) and create a user on first login. Or use a **Raspberry Pi 4 or 5**: flash *Raspberry Pi OS Lite (64-bit)* with Raspberry Pi Imager (set user, Wi-Fi and SSH there). Then run:
 
 ```
 curl -fsSL https://raw.githubusercontent.com/IteraThor/Autodarts-for-BTT-Pi-V1.2/main/setup-autodarts.sh | bash
-git clone https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2.git && sudo bash Autodarts-for-BTT-Pi-V1.2/wifi-portal/install.sh
 ```
+
+It installs Autodarts, the setup Wi-Fi, the `autodarts.local` settings page and the updater. Built this way (BTT or Raspberry Pi), the board runs headless: the touchscreen, the fast start and AutoGlow Lite come with the BTT image only.
 
 | Folder | What it is |
 |---|---|
@@ -180,7 +181,7 @@ git clone https://github.com/IteraThor/Autodarts-for-BTT-Pi-V1.2.git && sudo bas
 | [`updater/`](updater) | Board software updates from this repository's releases ([how to publish one](updater/RELEASING.md)) |
 | [`auto-update/`](auto-update) | Autodarts update after start-up and every night (on in the image, switch in the settings) |
 | [`sd-image/`](sd-image) | Builds the ready-to-flash image from a working board, with all personal data removed |
-| [`setup-autodarts.sh`](setup-autodarts.sh) | Turns a fresh CB1 image into a lean Autodarts board |
+| [`setup-autodarts.sh`](setup-autodarts.sh) | Turns a fresh CB1 image or Raspberry Pi OS Lite into a lean Autodarts board |
 </details>
 
 <sub>Community project, not an official BIGTREETECH or Autodarts product. Board manual, pinout and 3D models: [bigtreetech/BTT-Pi](https://github.com/bigtreetech/BTT-Pi)</sub>

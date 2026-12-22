@@ -366,7 +366,10 @@ class Maintenance:
         keep = ("latest", "available", "needs_image", "notes", "error", "note", "checked", "phase", "progress",
                 "target", "message", "detail", "started", "finished")
         out = {k: st.get(k) for k in keep if k in st}
-        out.update(current=read(BOARD_SW + "/VERSION").strip(), image=read("/etc/autodarts-btt/image").strip())
+        image = read("/etc/autodarts-btt/image").strip()
+        if not image and read("/etc/autodarts-btt/setup").startswith("script"):
+            image = "none (set up with setup-autodarts.sh)"
+        out.update(current=read(BOARD_SW + "/VERSION").strip(), image=image)
         return out
 
     @staticmethod
