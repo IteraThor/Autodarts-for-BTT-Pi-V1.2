@@ -230,6 +230,59 @@ def find_camera_size(say) -> bool:
     return False
 
 
+# ------------------------------------------------------------------------------------------- LED sign-in
+LED_BOARD = re.compile(r"^\s*(\d+)\. .*\[([^\[\]]+)\]$")   # login.py's list:  "  2. Name  [board ID]"
+LED_ASKS = b"Which one is this board?"
+
+
+def own_board_id(u) -> str:
+    """The Autodarts ID of this very board ("" before it is on an account)."""
+    _, system = ad_api("GET", "/api/system")
+    system = system if isinstance(system, dict) else {}
+    bid = ((system.get("config") or {}).get("auth") or {}).get("boardId")
+    if not bid:  # Autodarts is not running: its settings file knows it too
+        m = re.search(r"^\s*board_id\s*=\s*['\"]([^'\"]+)", read(f"{u.pw_dir}/.config/autodarts/config.toml"), re.M)
+        bid = m.group(1) if m else ""
+    return str(bid)
+
+
+def link_leds(cmd, board_id, say) -> bool:
+    """Run AutoGlow's login.py. On an account with several boards it asks in the terminal which one this is.
+    Nobody can type there from the page, but the board knows its own ID, so the answer is given here."""
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    number, rest, unknown = "", b"", False
+    while True:
+        chunk = os.read(p.stdout.fileno(), 4096)
+        *lines, rest = (rest + chunk).split(b"\n")
+        if not chunk and rest:
+            lines, rest = [rest], b""
+        for raw in lines:
+            line = ANSI.sub("", raw.decode(errors="replace")).rstrip()
+            m = LED_BOARD.match(line)
+            if m and board_id and m.group(2) == board_id:
+                number = m.group(1)
+            if line and not unknown:
+                say(line)
+        if not chunk:
+            break
+        if LED_ASKS in rest:  # the question has no line end: it waits for the answer
+            rest = b""
+            if number:
+                p.stdin.write(number.encode() + b"\n")
+                p.stdin.close()
+            else:
+                unknown = True  # no answer: login.py stops without saving, its error text helps nobody
+                p.stdin.close()
+    rc = p.wait()
+    if unknown:
+        say("This board is not one of the boards on that Autodarts account. Sign in with the account this board belongs to."
+            if board_id else "This board is not on an Autodarts account yet. Open http://autodarts.local and set it up first, "
+            "then link the LED lighting again.")
+    elif rc != 0:
+        say(f"That did not work (code {rc}).")
+    return rc == 0 and not unknown
+
+
 class Maintenance:
     def __init__(self, change_wifi):
         self.change_wifi = change_wifi   # asks the Wi-Fi helper to open the setup Wi-Fi
@@ -488,7 +541,8 @@ class Maintenance:
             if not os.path.exists(login):
                 return {"ok": False, "msg": "LED lighting is not installed."}
             self.job.start("Linking the LED lighting to Autodarts", [
-                ("Open the link below, sign in and confirm. This page continues by itself.", as_user(u, "python3", "-u", login)),
+                ("Open the link below, sign in and confirm. This page continues by itself.",
+                 lambda say: link_leds(as_user(u, "python3", "-u", login), own_board_id(u), say)),
                 ("Restarting the LED lighting", as_user(u, "systemctl", "--user", "try-restart", "autoglow2.service")),
             ])
             return {"ok": True, "msg": "Getting the sign-in link…"}
